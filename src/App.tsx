@@ -11,6 +11,8 @@ import ResellersList from "./pages/users/ResellersList";
 import CoursesList from "./pages/courses/CoursesList";
 import OrdersList from "./pages/orders/OrdersList";
 import CommissionsList from "./pages/commissions/CommissionsList";
+import PayoutsList from "./pages/payouts/PayoutsList";
+import TransactionsList from "./pages/payouts/TransactionsList";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -53,6 +55,8 @@ function AppRoutes() {
       <Route path="/courses" element={<ProtectedRoute><CoursesList /></ProtectedRoute>} />
       <Route path="/orders" element={<ProtectedRoute><OrdersList /></ProtectedRoute>} />
       <Route path="/commissions" element={<ProtectedRoute><CommissionsList /></ProtectedRoute>} />
+      <Route path="/payouts" element={<ProtectedRoute><PayoutsList /></ProtectedRoute>} />
+      <Route path="/transactions" element={<ProtectedRoute><TransactionsList /></ProtectedRoute>} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   );
