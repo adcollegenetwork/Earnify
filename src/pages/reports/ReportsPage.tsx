@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Select,
@@ -29,10 +30,12 @@ import {
   TrendingUp,
   IndianRupee,
   ShoppingCart,
-  Users,
   Award,
+  Download,
+  FileSpreadsheet,
 } from "lucide-react";
-import { format, subDays, startOfMonth, endOfMonth } from "date-fns";
+import { format, subDays } from "date-fns";
+import { toast } from "sonner";
 
 const COLORS = ["hsl(var(--primary))", "hsl(var(--chart-2))", "hsl(var(--chart-3))", "hsl(var(--chart-4))", "hsl(var(--chart-5))"];
 
@@ -119,14 +122,84 @@ export default function ReportsPage() {
     };
   }).sort((a, b) => b.sales - a.sales).slice(0, 5);
 
+  // Export functions
+  const exportToCSV = (data: any[], filename: string) => {
+    if (data.length === 0) {
+      toast.error("No data to export");
+      return;
+    }
+
+    const headers = Object.keys(data[0]);
+    const csvContent = [
+      headers.join(","),
+      ...data.map(row => 
+        headers.map(header => {
+          const value = row[header];
+          // Handle values that might contain commas or quotes
+          if (typeof value === "string" && (value.includes(",") || value.includes('"'))) {
+            return `"${value.replace(/"/g, '""')}"`;
+          }
+          return value ?? "";
+        }).join(",")
+      )
+    ].join("\n");
+
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(blob);
+    link.setAttribute("href", url);
+    link.setAttribute("download", `${filename}_${format(new Date(), "yyyy-MM-dd")}.csv`);
+    link.style.visibility = "hidden";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast.success(`${filename} exported successfully`);
+  };
+
+  const exportOrders = () => {
+    const exportData = ordersData.map(o => ({
+      order_number: o.order_number,
+      customer_name: o.customer_name,
+      customer_email: o.customer_email,
+      amount: o.final_amount,
+      payment_status: o.payment_status,
+      order_status: o.order_status,
+      created_at: format(new Date(o.created_at), "yyyy-MM-dd HH:mm"),
+    }));
+    exportToCSV(exportData, "orders_report");
+  };
+
+  const exportCommissions = () => {
+    const exportData = commissionsData.map(c => ({
+      order_id: c.order_id,
+      gross_amount: c.gross_amount,
+      commission_rate: c.commission_rate,
+      commission_amount: c.commission_amount,
+      commission_type: c.commission_type,
+      status: c.status,
+      created_at: format(new Date(c.created_at), "yyyy-MM-dd HH:mm"),
+    }));
+    exportToCSV(exportData, "commissions_report");
+  };
+
   return (
     <AppLayout
       title="Reports & Analytics"
       description="View sales, commissions, and performance reports"
     >
       <div className="space-y-6">
-        {/* Date Range Filter */}
-        <div className="flex justify-end">
+        {/* Date Range Filter & Export Buttons */}
+        <div className="flex flex-col sm:flex-row justify-between gap-4">
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={exportOrders}>
+              <FileSpreadsheet className="h-4 w-4 mr-2" />
+              Export Orders
+            </Button>
+            <Button variant="outline" onClick={exportCommissions}>
+              <Download className="h-4 w-4 mr-2" />
+              Export Commissions
+            </Button>
+          </div>
           <Select value={dateRange} onValueChange={setDateRange}>
             <SelectTrigger className="w-[180px]">
               <SelectValue placeholder="Select range" />
@@ -150,7 +223,7 @@ export default function ReportsPage() {
             <CardContent>
               <div className="text-2xl font-bold flex items-center">
                 <IndianRupee className="h-5 w-5" />
-                {totalRevenue.toLocaleString()}
+                {totalRevenue.toLocaleString("en-IN")}
               </div>
               <p className="text-xs text-muted-foreground">
                 From {completedOrders} completed orders
@@ -166,7 +239,7 @@ export default function ReportsPage() {
             <CardContent>
               <div className="text-2xl font-bold flex items-center">
                 <IndianRupee className="h-5 w-5" />
-                {totalCommissions.toLocaleString()}
+                {totalCommissions.toLocaleString("en-IN")}
               </div>
               <p className="text-xs text-muted-foreground">
                 {commissionsData.length} commission entries
