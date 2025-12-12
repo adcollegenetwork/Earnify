@@ -16,6 +16,8 @@ import {
   Shield,
   FileCheck,
   ArrowLeftRight,
+  HelpCircle,
+  User,
 } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
@@ -82,6 +84,7 @@ const adminNav = [
   { title: "Reports", url: "/reports", icon: BarChart3 },
   { title: "Marketing", url: "/marketing", icon: Megaphone },
   { title: "Notifications", url: "/notifications", icon: Bell },
+  { title: "Support", url: "/support", icon: HelpCircle },
   { title: "Settings", url: "/settings", icon: Settings },
 ];
 
@@ -101,6 +104,7 @@ const resellerNav = [
   { title: "KYC", url: "/kyc", icon: Shield },
   { title: "Bank Accounts", url: "/bank-accounts", icon: CreditCard },
   { title: "Marketing", url: "/marketing", icon: Megaphone },
+  { title: "Support", url: "/support", icon: HelpCircle },
 ];
 
 const financeNav = [
@@ -257,6 +261,12 @@ export function AppSidebar() {
               <p className="text-xs text-muted-foreground">{profile?.email}</p>
             </div>
             <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <NavLink to="/profile" className="cursor-pointer">
+                <User className="mr-2 h-4 w-4" />
+                My Profile
+              </NavLink>
+            </DropdownMenuItem>
             <DropdownMenuItem asChild>
               <NavLink to="/settings" className="cursor-pointer">
                 <Settings className="mr-2 h-4 w-4" />
