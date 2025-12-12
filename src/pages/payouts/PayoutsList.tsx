@@ -1,0 +1,429 @@
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { AppLayout } from "@/components/layout/AppLayout";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import {
+  Search,
+  MoreHorizontal,
+  CheckCircle2,
+  XCircle,
+  Clock,
+  DollarSign,
+  IndianRupee,
+  Wallet,
+  TrendingUp,
+} from "lucide-react";
+import { format } from "date-fns";
+import { toast } from "sonner";
+
+const statusStyles: Record<string, string> = {
+  pending: "bg-yellow-500/10 text-yellow-600 border-yellow-500/20",
+  approved: "bg-blue-500/10 text-blue-600 border-blue-500/20",
+  completed: "bg-green-500/10 text-green-600 border-green-500/20",
+  rejected: "bg-red-500/10 text-red-600 border-red-500/20",
+};
+
+const statusIcons: Record<string, React.ReactNode> = {
+  pending: <Clock className="h-3 w-3" />,
+  approved: <CheckCircle2 className="h-3 w-3" />,
+  completed: <CheckCircle2 className="h-3 w-3" />,
+  rejected: <XCircle className="h-3 w-3" />,
+};
+
+export default function PayoutsList() {
+  const queryClient = useQueryClient();
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [processDialogOpen, setProcessDialogOpen] = useState(false);
+  const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
+  const [selectedPayout, setSelectedPayout] = useState<any>(null);
+  const [rejectionReason, setRejectionReason] = useState("");
+  const [transactionRef, setTransactionRef] = useState("");
+
+  const { data: payouts = [], isLoading } = useQuery({
+    queryKey: ["payouts"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("payout_requests")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const approveMutation = useMutation({
+    mutationFn: async ({ id, transactionRef }: { id: string; transactionRef: string }) => {
+      const { error } = await supabase
+        .from("payout_requests")
+        .update({ 
+          status: "approved",
+          transaction_reference: transactionRef 
+        })
+        .eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["payouts"] });
+      toast.success("Payout approved successfully");
+      setProcessDialogOpen(false);
+      setTransactionRef("");
+    },
+    onError: (error: any) => {
+      toast.error(error.message || "Failed to approve payout");
+    },
+  });
+
+  const rejectMutation = useMutation({
+    mutationFn: async ({ id, reason }: { id: string; reason: string }) => {
+      const { error } = await supabase
+        .from("payout_requests")
+        .update({ 
+          status: "rejected",
+          rejection_reason: reason 
+        })
+        .eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["payouts"] });
+      toast.success("Payout rejected");
+      setRejectDialogOpen(false);
+      setRejectionReason("");
+    },
+    onError: (error: any) => {
+      toast.error(error.message || "Failed to reject payout");
+    },
+  });
+
+  const filteredPayouts = payouts.filter((payout) => {
+    const matchesSearch = 
+      payout.bank_account_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      payout.transaction_reference?.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesStatus = statusFilter === "all" || payout.status === statusFilter;
+    return matchesSearch && matchesStatus;
+  });
+
+  const stats = {
+    pending: payouts.filter((p) => p.status === "pending").reduce((sum, p) => sum + Number(p.amount), 0),
+    approved: payouts.filter((p) => p.status === "approved").reduce((sum, p) => sum + Number(p.amount), 0),
+    completed: payouts.filter((p) => p.status === "completed").reduce((sum, p) => sum + Number(p.amount), 0),
+    total: payouts.reduce((sum, p) => sum + Number(p.amount), 0),
+  };
+
+  const handleApprove = (payout: any) => {
+    setSelectedPayout(payout);
+    setProcessDialogOpen(true);
+  };
+
+  const handleReject = (payout: any) => {
+    setSelectedPayout(payout);
+    setRejectDialogOpen(true);
+  };
+
+  return (
+    <AppLayout
+      title="Payout Management"
+      description="Process and manage reseller payout requests"
+    >
+      <div className="space-y-6">
+        {/* Stats Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Pending Payouts</CardTitle>
+              <Clock className="h-4 w-4 text-yellow-500" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold flex items-center">
+                <IndianRupee className="h-5 w-5" />
+                {stats.pending.toLocaleString()}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {payouts.filter((p) => p.status === "pending").length} requests
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Approved</CardTitle>
+              <CheckCircle2 className="h-4 w-4 text-blue-500" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold flex items-center">
+                <IndianRupee className="h-5 w-5" />
+                {stats.approved.toLocaleString()}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {payouts.filter((p) => p.status === "approved").length} requests
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Completed</CardTitle>
+              <Wallet className="h-4 w-4 text-green-500" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold flex items-center">
+                <IndianRupee className="h-5 w-5" />
+                {stats.completed.toLocaleString()}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {payouts.filter((p) => p.status === "completed").length} requests
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Total Requested</CardTitle>
+              <TrendingUp className="h-4 w-4 text-primary" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold flex items-center">
+                <IndianRupee className="h-5 w-5" />
+                {stats.total.toLocaleString()}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {payouts.length} total requests
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Filters */}
+        <div className="flex flex-col sm:flex-row gap-4">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Search by account name or reference..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10"
+            />
+          </div>
+          <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <SelectTrigger className="w-[180px]">
+              <SelectValue placeholder="Filter by status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Status</SelectItem>
+              <SelectItem value="pending">Pending</SelectItem>
+              <SelectItem value="approved">Approved</SelectItem>
+              <SelectItem value="completed">Completed</SelectItem>
+              <SelectItem value="rejected">Rejected</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        {/* Payouts Table */}
+        <Card>
+          <CardContent className="p-0">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Date</TableHead>
+                  <TableHead>Amount</TableHead>
+                  <TableHead>Payment Method</TableHead>
+                  <TableHead>Account Details</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Reference</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {isLoading ? (
+                  <TableRow>
+                    <TableCell colSpan={7} className="text-center py-8">
+                      Loading payouts...
+                    </TableCell>
+                  </TableRow>
+                ) : filteredPayouts.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={7} className="text-center py-8">
+                      No payout requests found
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  filteredPayouts.map((payout) => (
+                    <TableRow key={payout.id}>
+                      <TableCell>
+                        {format(new Date(payout.created_at), "dd MMM yyyy")}
+                      </TableCell>
+                      <TableCell className="font-medium">
+                        <div className="flex items-center">
+                          <IndianRupee className="h-3 w-3" />
+                          {Number(payout.amount).toLocaleString()}
+                        </div>
+                      </TableCell>
+                      <TableCell className="capitalize">
+                        {payout.payment_method?.replace("_", " ")}
+                      </TableCell>
+                      <TableCell>
+                        {payout.payment_method === "upi" ? (
+                          <span>{payout.upi_id}</span>
+                        ) : (
+                          <div className="text-sm">
+                            <div>{payout.bank_account_name}</div>
+                            <div className="text-muted-foreground">
+                              {payout.bank_account_number}
+                            </div>
+                          </div>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <Badge
+                          variant="outline"
+                          className={`${statusStyles[payout.status]} flex items-center gap-1 w-fit`}
+                        >
+                          {statusIcons[payout.status]}
+                          <span className="capitalize">{payout.status}</span>
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        {payout.transaction_reference || "-"}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {payout.status === "pending" && (
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon">
+                                <MoreHorizontal className="h-4 w-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem onClick={() => handleApprove(payout)}>
+                                <CheckCircle2 className="h-4 w-4 mr-2 text-green-500" />
+                                Approve
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => handleReject(payout)}>
+                                <XCircle className="h-4 w-4 mr-2 text-red-500" />
+                                Reject
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Approve Dialog */}
+      <Dialog open={processDialogOpen} onOpenChange={setProcessDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Approve Payout</DialogTitle>
+            <DialogDescription>
+              Approve this payout request of ₹{selectedPayout?.amount?.toLocaleString()}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label>Transaction Reference</Label>
+              <Input
+                placeholder="Enter bank transaction reference"
+                value={transactionRef}
+                onChange={(e) => setTransactionRef(e.target.value)}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setProcessDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button 
+              onClick={() => approveMutation.mutate({ 
+                id: selectedPayout?.id, 
+                transactionRef 
+              })}
+              disabled={approveMutation.isPending}
+            >
+              {approveMutation.isPending ? "Processing..." : "Approve Payout"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Reject Dialog */}
+      <Dialog open={rejectDialogOpen} onOpenChange={setRejectDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Reject Payout</DialogTitle>
+            <DialogDescription>
+              Please provide a reason for rejecting this payout request.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label>Rejection Reason</Label>
+              <Textarea
+                placeholder="Enter reason for rejection..."
+                value={rejectionReason}
+                onChange={(e) => setRejectionReason(e.target.value)}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setRejectDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button 
+              variant="destructive"
+              onClick={() => rejectMutation.mutate({ 
+                id: selectedPayout?.id, 
+                reason: rejectionReason 
+              })}
+              disabled={rejectMutation.isPending || !rejectionReason}
+            >
+              {rejectMutation.isPending ? "Rejecting..." : "Reject Payout"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </AppLayout>
+  );
+}
