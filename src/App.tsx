@@ -6,6 +6,8 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
+import ManagersList from "./pages/users/ManagersList";
+import ResellersList from "./pages/users/ResellersList";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -43,6 +45,8 @@ function AppRoutes() {
     <Routes>
       <Route path="/auth" element={user ? <Navigate to="/" replace /> : <Auth />} />
       <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+      <Route path="/users/managers" element={<ProtectedRoute><ManagersList /></ProtectedRoute>} />
+      <Route path="/users/resellers" element={<ProtectedRoute><ResellersList /></ProtectedRoute>} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   );
