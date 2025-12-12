@@ -12,7 +12,10 @@ import {
   LogOut,
   ChevronDown,
   UserCog,
-  Building2
+  Building2,
+  Shield,
+  FileCheck,
+  ArrowLeftRight,
 } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
@@ -60,7 +63,22 @@ const adminNav = [
   { title: "Courses", url: "/courses", icon: GraduationCap },
   { title: "Orders", url: "/orders", icon: ShoppingCart },
   { title: "Commissions", url: "/commissions", icon: Wallet },
-  { title: "Payouts", url: "/payouts", icon: CreditCard },
+  { 
+    title: "Payouts", 
+    icon: CreditCard,
+    items: [
+      { title: "Payout Requests", url: "/payouts", icon: CreditCard },
+      { title: "Transactions", url: "/transactions", icon: ArrowLeftRight },
+    ]
+  },
+  { 
+    title: "KYC", 
+    icon: Shield,
+    items: [
+      { title: "Verifications", url: "/kyc", icon: FileCheck },
+      { title: "Bank Accounts", url: "/bank-accounts", icon: CreditCard },
+    ]
+  },
   { title: "Reports", url: "/reports", icon: BarChart3 },
   { title: "Marketing", url: "/marketing", icon: Megaphone },
   { title: "Notifications", url: "/notifications", icon: Bell },
@@ -80,6 +98,8 @@ const resellerNav = [
   { title: "My Sales", url: "/orders", icon: ShoppingCart },
   { title: "Commissions", url: "/commissions", icon: Wallet },
   { title: "Payouts", url: "/payouts", icon: CreditCard },
+  { title: "KYC", url: "/kyc", icon: Shield },
+  { title: "Bank Accounts", url: "/bank-accounts", icon: CreditCard },
   { title: "Marketing", url: "/marketing", icon: Megaphone },
 ];
 
