@@ -14,6 +14,202 @@ export type Database = {
   }
   public: {
     Tables: {
+      commission_rules: {
+        Row: {
+          course_id: string | null
+          created_at: string | null
+          first_sale_value: number
+          id: string
+          is_active: boolean | null
+          is_global: boolean | null
+          recurring_value: number
+          reseller_id: string | null
+          rule_type: string
+          updated_at: string | null
+        }
+        Insert: {
+          course_id?: string | null
+          created_at?: string | null
+          first_sale_value?: number
+          id?: string
+          is_active?: boolean | null
+          is_global?: boolean | null
+          recurring_value?: number
+          reseller_id?: string | null
+          rule_type: string
+          updated_at?: string | null
+        }
+        Update: {
+          course_id?: string | null
+          created_at?: string | null
+          first_sale_value?: number
+          id?: string
+          is_active?: boolean | null
+          is_global?: boolean | null
+          recurring_value?: number
+          reseller_id?: string | null
+          rule_type?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "commission_rules_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      commissions: {
+        Row: {
+          adjustment_reason: string | null
+          approved_at: string | null
+          approved_by: string | null
+          commission_amount: number
+          commission_rate: number
+          commission_rule_id: string | null
+          commission_type: string
+          created_at: string | null
+          gross_amount: number
+          hold_until: string | null
+          id: string
+          order_id: string
+          paid_at: string | null
+          reseller_id: string
+          status: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          adjustment_reason?: string | null
+          approved_at?: string | null
+          approved_by?: string | null
+          commission_amount: number
+          commission_rate: number
+          commission_rule_id?: string | null
+          commission_type: string
+          created_at?: string | null
+          gross_amount: number
+          hold_until?: string | null
+          id?: string
+          order_id: string
+          paid_at?: string | null
+          reseller_id: string
+          status?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          adjustment_reason?: string | null
+          approved_at?: string | null
+          approved_by?: string | null
+          commission_amount?: number
+          commission_rate?: number
+          commission_rule_id?: string | null
+          commission_type?: string
+          created_at?: string | null
+          gross_amount?: number
+          hold_until?: string | null
+          id?: string
+          order_id?: string
+          paid_at?: string | null
+          reseller_id?: string
+          status?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "commissions_commission_rule_id_fkey"
+            columns: ["commission_rule_id"]
+            isOneToOne: false
+            referencedRelation: "commission_rules"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "commissions_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      course_categories: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          id: string
+          is_active: boolean | null
+          name: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          name: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      courses: {
+        Row: {
+          category_id: string | null
+          created_at: string | null
+          created_by: string | null
+          description: string | null
+          id: string
+          is_active: boolean | null
+          name: string
+          price: number
+          sale_price: number | null
+          thumbnail_url: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          category_id?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          name: string
+          price?: number
+          sale_price?: number | null
+          thumbnail_url?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          category_id?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          price?: number
+          sale_price?: number | null
+          thumbnail_url?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "courses_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "course_categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       manager_reseller_assignments: {
         Row: {
           assigned_at: string
@@ -37,6 +233,74 @@ export type Database = {
           reseller_id?: string
         }
         Relationships: []
+      }
+      orders: {
+        Row: {
+          amount: number
+          course_id: string | null
+          created_at: string | null
+          customer_email: string
+          customer_name: string
+          customer_phone: string | null
+          discount_amount: number | null
+          final_amount: number
+          id: string
+          is_first_sale: boolean | null
+          order_number: string
+          order_status: string | null
+          payment_method: string | null
+          payment_reference: string | null
+          payment_status: string | null
+          reseller_id: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          amount: number
+          course_id?: string | null
+          created_at?: string | null
+          customer_email: string
+          customer_name: string
+          customer_phone?: string | null
+          discount_amount?: number | null
+          final_amount: number
+          id?: string
+          is_first_sale?: boolean | null
+          order_number: string
+          order_status?: string | null
+          payment_method?: string | null
+          payment_reference?: string | null
+          payment_status?: string | null
+          reseller_id?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          amount?: number
+          course_id?: string | null
+          created_at?: string | null
+          customer_email?: string
+          customer_name?: string
+          customer_phone?: string | null
+          discount_amount?: number | null
+          final_amount?: number
+          id?: string
+          is_first_sale?: boolean | null
+          order_number?: string
+          order_status?: string | null
+          payment_method?: string | null
+          payment_reference?: string | null
+          payment_status?: string | null
+          reseller_id?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orders_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
