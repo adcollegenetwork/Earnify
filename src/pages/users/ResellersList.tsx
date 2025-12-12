@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,7 +30,6 @@ import {
 } from "@/components/ui/select";
 import { 
   Search, 
-  Plus, 
   MoreHorizontal, 
   Eye, 
   Edit, 
@@ -40,112 +41,157 @@ import {
   ShieldAlert,
   Clock,
   Wallet,
-  Copy
+  Copy,
+  Loader2
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "sonner";
+import { format } from "date-fns";
 
-// Mock data - will be replaced with real data
-const mockResellers = [
-  {
-    id: "1",
-    name: "Vikash Yadav",
-    email: "vikash.yadav@gmail.com",
-    phone: "+91 98765 43220",
-    avatar: null,
-    referralCode: "TN8A3F2B1C",
-    manager: "Rahul Verma",
-    walletBalance: "₹12,500",
-    totalEarnings: "₹45,000",
-    salesCount: 32,
-    kycStatus: "verified",
-    isActive: true,
-    region: "Delhi NCR",
-    joinedAt: "2024-01-20",
-  },
-  {
-    id: "2",
-    name: "Neha Gupta",
-    email: "neha.gupta@gmail.com",
-    phone: "+91 98765 43221",
-    avatar: null,
-    referralCode: "TN9B4C3D2E",
-    manager: "Priya Sharma",
-    walletBalance: "₹8,200",
-    totalEarnings: "₹38,000",
-    salesCount: 28,
-    kycStatus: "verified",
-    isActive: true,
-    region: "Mumbai",
-    joinedAt: "2024-02-15",
-  },
-  {
-    id: "3",
-    name: "Arjun Singh",
-    email: "arjun.singh@gmail.com",
-    phone: "+91 98765 43222",
-    avatar: null,
-    referralCode: "TN0C5D4E3F",
-    manager: "Rahul Verma",
-    walletBalance: "₹3,500",
-    totalEarnings: "₹15,000",
-    salesCount: 12,
-    kycStatus: "pending",
-    isActive: true,
-    region: "Bangalore",
-    joinedAt: "2024-03-01",
-  },
-  {
-    id: "4",
-    name: "Meera Patel",
-    email: "meera.patel@gmail.com",
-    phone: "+91 98765 43223",
-    avatar: null,
-    referralCode: "TN1D6E5F4G",
-    manager: "Amit Kumar",
-    walletBalance: "₹0",
-    totalEarnings: "₹5,000",
-    salesCount: 5,
-    kycStatus: "rejected",
-    isActive: false,
-    region: "Ahmedabad",
-    joinedAt: "2024-03-15",
-  },
-  {
-    id: "5",
-    name: "Rohit Sharma",
-    email: "rohit.sharma@gmail.com",
-    phone: "+91 98765 43224",
-    avatar: null,
-    referralCode: "TN2E7F6G5H",
-    manager: "Priya Sharma",
-    walletBalance: "₹22,000",
-    totalEarnings: "₹68,000",
-    salesCount: 45,
-    kycStatus: "verified",
-    isActive: true,
-    region: "Chennai",
-    joinedAt: "2024-01-10",
-  },
-];
+interface ResellerData {
+  id: string;
+  user_id: string;
+  full_name: string;
+  email: string;
+  phone: string | null;
+  avatar_url: string | null;
+  is_active: boolean;
+  kyc_status: string;
+  created_at: string;
+  referral_code: string;
+  region: string | null;
+  wallet_balance: number;
+  total_earnings: number;
+  sales_count: number;
+  manager_name: string | null;
+}
 
 export default function ResellersList() {
+  const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [kycFilter, setKycFilter] = useState("all");
-  const { toast } = useToast();
 
-  const filteredResellers = mockResellers.filter((reseller) => {
+  const { data: resellers = [], isLoading } = useQuery({
+    queryKey: ["resellers-list"],
+    queryFn: async () => {
+      // Get all users with reseller role
+      const { data: resellerRoles, error: rolesError } = await supabase
+        .from("user_roles")
+        .select("user_id")
+        .eq("role", "reseller");
+
+      if (rolesError) throw rolesError;
+      if (!resellerRoles || resellerRoles.length === 0) return [];
+
+      const resellerUserIds = resellerRoles.map(r => r.user_id);
+
+      // Get profiles for these resellers
+      const { data: profiles, error: profilesError } = await supabase
+        .from("profiles")
+        .select("*")
+        .in("user_id", resellerUserIds);
+
+      if (profilesError) throw profilesError;
+
+      // Get reseller details
+      const { data: resellerDetails, error: detailsError } = await supabase
+        .from("reseller_details")
+        .select("*")
+        .in("user_id", resellerUserIds);
+
+      if (detailsError) throw detailsError;
+
+      // Get manager assignments
+      const { data: assignments, error: assignmentsError } = await supabase
+        .from("manager_reseller_assignments")
+        .select("reseller_id, manager_id")
+        .in("reseller_id", resellerUserIds)
+        .eq("is_active", true);
+
+      if (assignmentsError) throw assignmentsError;
+
+      // Get manager profiles for names
+      const managerIds = [...new Set(assignments?.map(a => a.manager_id) || [])];
+      let managerProfiles: Record<string, string> = {};
+      
+      if (managerIds.length > 0) {
+        const { data: mProfiles } = await supabase
+          .from("profiles")
+          .select("user_id, full_name")
+          .in("user_id", managerIds);
+        
+        mProfiles?.forEach(p => {
+          managerProfiles[p.user_id] = p.full_name;
+        });
+      }
+
+      // Map reseller to manager name
+      const resellerManager: Record<string, string> = {};
+      assignments?.forEach(a => {
+        resellerManager[a.reseller_id] = managerProfiles[a.manager_id] || "Unknown";
+      });
+
+      // Create details map
+      const detailsMap: Record<string, any> = {};
+      resellerDetails?.forEach(d => {
+        detailsMap[d.user_id] = d;
+      });
+
+      // Map to ResellerData
+      const resellersData: ResellerData[] = (profiles || []).map(p => {
+        const details = detailsMap[p.user_id] || {};
+        return {
+          id: p.id,
+          user_id: p.user_id,
+          full_name: p.full_name,
+          email: p.email,
+          phone: p.phone,
+          avatar_url: p.avatar_url,
+          is_active: p.is_active ?? true,
+          kyc_status: p.kyc_status || "pending",
+          created_at: p.created_at,
+          referral_code: details.referral_code || "",
+          region: details.region,
+          wallet_balance: Number(details.wallet_balance) || 0,
+          total_earnings: Number(details.total_earnings) || 0,
+          sales_count: details.sales_count || 0,
+          manager_name: resellerManager[p.user_id] || null,
+        };
+      });
+
+      return resellersData;
+    },
+  });
+
+  const toggleStatusMutation = useMutation({
+    mutationFn: async ({ userId, isActive }: { userId: string; isActive: boolean }) => {
+      const { error } = await supabase
+        .from("profiles")
+        .update({ is_active: isActive })
+        .eq("user_id", userId);
+      if (error) throw error;
+    },
+    onSuccess: (_, { isActive }) => {
+      queryClient.invalidateQueries({ queryKey: ["resellers-list"] });
+      toast.success(`Reseller ${isActive ? "activated" : "deactivated"} successfully`);
+    },
+    onError: (error: any) => {
+      toast.error(error.message || "Failed to update status");
+    },
+  });
+
+  const filteredResellers = resellers.filter((reseller) => {
     const matchesSearch =
-      reseller.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      reseller.full_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       reseller.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      reseller.referralCode.toLowerCase().includes(searchQuery.toLowerCase());
+      reseller.referral_code.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesStatus =
       statusFilter === "all" ||
-      (statusFilter === "active" && reseller.isActive) ||
-      (statusFilter === "inactive" && !reseller.isActive);
+      (statusFilter === "active" && reseller.is_active) ||
+      (statusFilter === "inactive" && !reseller.is_active);
     const matchesKyc =
-      kycFilter === "all" || reseller.kycStatus === kycFilter;
+      kycFilter === "all" || reseller.kyc_status === kycFilter;
     return matchesSearch && matchesStatus && matchesKyc;
   });
 
@@ -154,10 +200,15 @@ export default function ResellersList() {
 
   const copyReferralCode = (code: string) => {
     navigator.clipboard.writeText(code);
-    toast({
-      title: "Copied!",
-      description: `Referral code ${code} copied to clipboard`,
-    });
+    toast.success(`Referral code ${code} copied to clipboard`);
+  };
+
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency: "INR",
+      maximumFractionDigits: 0,
+    }).format(amount);
   };
 
   const kycBadgeStyles = {
@@ -170,6 +221,13 @@ export default function ResellersList() {
     verified: <ShieldCheck className="h-3 w-3" />,
     pending: <Clock className="h-3 w-3" />,
     rejected: <ShieldAlert className="h-3 w-3" />,
+  };
+
+  const stats = {
+    total: resellers.length,
+    verified: resellers.filter(r => r.kyc_status === "verified").length,
+    pending: resellers.filter(r => r.kyc_status === "pending").length,
+    totalWallet: resellers.reduce((sum, r) => sum + r.wallet_balance, 0),
   };
 
   return (
@@ -186,7 +244,7 @@ export default function ResellersList() {
                 <Users className="h-5 w-5 text-primary" />
               </div>
               <div>
-                <p className="text-2xl font-bold">{mockResellers.length}</p>
+                <p className="text-2xl font-bold">{stats.total}</p>
                 <p className="text-sm text-muted-foreground">Total Resellers</p>
               </div>
             </div>
@@ -197,9 +255,7 @@ export default function ResellersList() {
                 <ShieldCheck className="h-5 w-5 text-success" />
               </div>
               <div>
-                <p className="text-2xl font-bold">
-                  {mockResellers.filter((r) => r.kycStatus === "verified").length}
-                </p>
+                <p className="text-2xl font-bold">{stats.verified}</p>
                 <p className="text-sm text-muted-foreground">KYC Verified</p>
               </div>
             </div>
@@ -210,9 +266,7 @@ export default function ResellersList() {
                 <Clock className="h-5 w-5 text-warning" />
               </div>
               <div>
-                <p className="text-2xl font-bold">
-                  {mockResellers.filter((r) => r.kycStatus === "pending").length}
-                </p>
+                <p className="text-2xl font-bold">{stats.pending}</p>
                 <p className="text-sm text-muted-foreground">KYC Pending</p>
               </div>
             </div>
@@ -223,14 +277,14 @@ export default function ResellersList() {
                 <Wallet className="h-5 w-5 text-info" />
               </div>
               <div>
-                <p className="text-2xl font-bold">₹46,200</p>
+                <p className="text-2xl font-bold">{formatCurrency(stats.totalWallet)}</p>
                 <p className="text-sm text-muted-foreground">Total Wallet</p>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Filters and Actions */}
+        {/* Filters */}
         <div className="flex flex-col lg:flex-row gap-4 justify-between">
           <div className="flex flex-1 flex-wrap gap-3">
             <div className="relative flex-1 min-w-[200px] max-w-sm">
@@ -266,10 +320,6 @@ export default function ResellersList() {
               </SelectContent>
             </Select>
           </div>
-          <Button>
-            <Plus className="h-4 w-4 mr-2" />
-            Add Reseller
-          </Button>
         </div>
 
         {/* Table */}
@@ -289,7 +339,13 @@ export default function ResellersList() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredResellers.length === 0 ? (
+                {isLoading ? (
+                  <TableRow>
+                    <TableCell colSpan={8} className="text-center py-8">
+                      <Loader2 className="h-6 w-6 animate-spin mx-auto text-muted-foreground" />
+                    </TableCell>
+                  </TableRow>
+                ) : filteredResellers.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
                       No resellers found
@@ -301,13 +357,13 @@ export default function ResellersList() {
                       <TableCell>
                         <div className="flex items-center gap-3">
                           <Avatar className="h-9 w-9">
-                            <AvatarImage src={reseller.avatar || ""} />
+                            <AvatarImage src={reseller.avatar_url || ""} />
                             <AvatarFallback className="bg-primary/10 text-primary text-sm">
-                              {getInitials(reseller.name)}
+                              {getInitials(reseller.full_name)}
                             </AvatarFallback>
                           </Avatar>
                           <div>
-                            <p className="font-medium">{reseller.name}</p>
+                            <p className="font-medium">{reseller.full_name}</p>
                             <p className="text-xs text-muted-foreground">{reseller.email}</p>
                           </div>
                         </div>
@@ -315,50 +371,50 @@ export default function ResellersList() {
                       <TableCell>
                         <div className="flex items-center gap-2">
                           <code className="text-xs bg-muted px-2 py-1 rounded font-mono">
-                            {reseller.referralCode}
+                            {reseller.referral_code}
                           </code>
                           <Button
                             variant="ghost"
                             size="icon"
                             className="h-6 w-6"
-                            onClick={() => copyReferralCode(reseller.referralCode)}
+                            onClick={() => copyReferralCode(reseller.referral_code)}
                           >
                             <Copy className="h-3 w-3" />
                           </Button>
                         </div>
                       </TableCell>
                       <TableCell>
-                        <span className="text-sm">{reseller.manager}</span>
+                        <span className="text-sm">{reseller.manager_name || "-"}</span>
                       </TableCell>
                       <TableCell className="text-right">
-                        <p className="font-medium">{reseller.walletBalance}</p>
+                        <p className="font-medium">{formatCurrency(reseller.wallet_balance)}</p>
                         <p className="text-xs text-muted-foreground">
-                          Total: {reseller.totalEarnings}
+                          Total: {formatCurrency(reseller.total_earnings)}
                         </p>
                       </TableCell>
                       <TableCell className="text-center">
-                        <span className="font-medium">{reseller.salesCount}</span>
+                        <span className="font-medium">{reseller.sales_count}</span>
                       </TableCell>
                       <TableCell className="text-center">
                         <Badge
                           variant="outline"
                           className={cn(
                             "gap-1 capitalize",
-                            kycBadgeStyles[reseller.kycStatus as keyof typeof kycBadgeStyles]
+                            kycBadgeStyles[reseller.kyc_status as keyof typeof kycBadgeStyles]
                           )}
                         >
-                          {kycIcons[reseller.kycStatus as keyof typeof kycIcons]}
-                          {reseller.kycStatus}
+                          {kycIcons[reseller.kyc_status as keyof typeof kycIcons]}
+                          {reseller.kyc_status}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-center">
                         <Badge
                           variant="outline"
                           className={cn(
-                            reseller.isActive ? "badge-success" : "badge-destructive"
+                            reseller.is_active ? "badge-success" : "badge-destructive"
                           )}
                         >
-                          {reseller.isActive ? "Active" : "Inactive"}
+                          {reseller.is_active ? "Active" : "Inactive"}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right">
@@ -383,9 +439,13 @@ export default function ResellersList() {
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
-                              className={reseller.isActive ? "text-destructive" : "text-success"}
+                              className={reseller.is_active ? "text-destructive" : "text-success"}
+                              onClick={() => toggleStatusMutation.mutate({
+                                userId: reseller.user_id,
+                                isActive: !reseller.is_active
+                              })}
                             >
-                              {reseller.isActive ? (
+                              {reseller.is_active ? (
                                 <>
                                   <UserX className="h-4 w-4 mr-2" />
                                   Deactivate
