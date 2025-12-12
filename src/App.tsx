@@ -13,6 +13,10 @@ import OrdersList from "./pages/orders/OrdersList";
 import CommissionsList from "./pages/commissions/CommissionsList";
 import PayoutsList from "./pages/payouts/PayoutsList";
 import TransactionsList from "./pages/payouts/TransactionsList";
+import ReportsPage from "./pages/reports/ReportsPage";
+import MarketingList from "./pages/marketing/MarketingList";
+import NotificationsPage from "./pages/notifications/NotificationsPage";
+import SettingsPage from "./pages/settings/SettingsPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -57,6 +61,10 @@ function AppRoutes() {
       <Route path="/commissions" element={<ProtectedRoute><CommissionsList /></ProtectedRoute>} />
       <Route path="/payouts" element={<ProtectedRoute><PayoutsList /></ProtectedRoute>} />
       <Route path="/transactions" element={<ProtectedRoute><TransactionsList /></ProtectedRoute>} />
+      <Route path="/reports" element={<ProtectedRoute><ReportsPage /></ProtectedRoute>} />
+      <Route path="/marketing" element={<ProtectedRoute><MarketingList /></ProtectedRoute>} />
+      <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
+      <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   );
