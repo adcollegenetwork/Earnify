@@ -1,10 +1,22 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/lib/auth";
 import { AppLayout } from "@/components/layout/AppLayout";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
@@ -12,6 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useToast } from "@/hooks/use-toast";
 import { 
   Search, 
   GraduationCap,
@@ -19,9 +32,15 @@ import {
   Percent,
   Filter,
   Loader2,
-  Package
+  Package,
+  ShoppingCart,
+  User,
+  Phone,
+  Mail,
+  Tag,
+  CreditCard,
+  FileText
 } from "lucide-react";
-import { cn } from "@/lib/utils";
 
 interface CourseWithCommission {
   id: string;
@@ -41,15 +60,39 @@ interface Category {
   name: string;
 }
 
+interface SaleFormData {
+  customer_name: string;
+  customer_email: string;
+  customer_phone: string;
+  coupon_code: string;
+  payment_method: string;
+  notes: string;
+}
+
+const initialSaleForm: SaleFormData = {
+  customer_name: "",
+  customer_email: "",
+  customer_phone: "",
+  coupon_code: "",
+  payment_method: "upi",
+  notes: "",
+};
+
 export default function ProductsPage() {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
+  const [isSellDialogOpen, setIsSellDialogOpen] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState<CourseWithCommission | null>(null);
+  const [saleForm, setSaleForm] = useState<SaleFormData>(initialSaleForm);
+  const [discountAmount, setDiscountAmount] = useState(0);
 
   // Fetch active courses with their commission rules
   const { data: courses = [], isLoading } = useQuery({
     queryKey: ["reseller-products"],
     queryFn: async () => {
-      // Get all active courses
       const { data: coursesData, error: coursesError } = await supabase
         .from("courses")
         .select("*, category:course_categories(name)")
@@ -58,7 +101,6 @@ export default function ProductsPage() {
 
       if (coursesError) throw coursesError;
 
-      // Get all commission rules (global and course-specific)
       const { data: commissionRules, error: rulesError } = await supabase
         .from("commission_rules")
         .select("*")
@@ -66,11 +108,7 @@ export default function ProductsPage() {
 
       if (rulesError) throw rulesError;
 
-      // Map courses with their applicable commission
       const coursesWithCommission: CourseWithCommission[] = (coursesData || []).map(course => {
-        // Find the most specific commission rule:
-        // 1. Course-specific rule
-        // 2. Global rule
         let applicableRule = commissionRules?.find(r => r.course_id === course.id && !r.reseller_id);
         if (!applicableRule) {
           applicableRule = commissionRules?.find(r => r.is_global === true && !r.course_id && !r.reseller_id);
@@ -96,7 +134,6 @@ export default function ProductsPage() {
     },
   });
 
-  // Fetch categories for filter
   const { data: categories = [] } = useQuery({
     queryKey: ["product-categories"],
     queryFn: async () => {
@@ -110,6 +147,81 @@ export default function ProductsPage() {
     },
   });
 
+  // Create order mutation
+  const createOrderMutation = useMutation({
+    mutationFn: async (data: { product: CourseWithCommission; form: SaleFormData }) => {
+      const { product, form } = data;
+      const basePrice = product.sale_price || product.price;
+      const finalAmount = Math.max(0, basePrice - discountAmount);
+      
+      // Generate a temporary order number (will be overwritten by trigger)
+      const tempOrderNumber = `TN${Date.now()}`;
+
+      const { data: order, error } = await supabase.from("orders").insert([{
+        order_number: tempOrderNumber,
+        course_id: product.id,
+        reseller_id: user?.id,
+        customer_name: form.customer_name,
+        customer_email: form.customer_email,
+        customer_phone: form.customer_phone || null,
+        amount: basePrice,
+        discount_amount: discountAmount,
+        final_amount: finalAmount,
+        payment_method: form.payment_method,
+        order_status: "pending",
+        payment_status: "pending",
+      }]).select().single();
+
+      if (error) throw error;
+      return order;
+    },
+    onSuccess: (order) => {
+      queryClient.invalidateQueries({ queryKey: ["orders"] });
+      setIsSellDialogOpen(false);
+      setSelectedProduct(null);
+      setSaleForm(initialSaleForm);
+      setDiscountAmount(0);
+      toast({ 
+        title: "Order created successfully!", 
+        description: `Order #${order.order_number} has been created.` 
+      });
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Failed to create order", 
+        description: error.message,
+        variant: "destructive"
+      });
+    },
+  });
+
+  const openSellDialog = (product: CourseWithCommission) => {
+    setSelectedProduct(product);
+    setSaleForm(initialSaleForm);
+    setDiscountAmount(0);
+    setIsSellDialogOpen(true);
+  };
+
+  const handleApplyCoupon = () => {
+    // Simple coupon validation - in production this would check against a coupons table
+    if (saleForm.coupon_code.toUpperCase() === "WELCOME10") {
+      const basePrice = selectedProduct?.sale_price || selectedProduct?.price || 0;
+      setDiscountAmount(basePrice * 0.1);
+      toast({ title: "Coupon applied!", description: "10% discount applied" });
+    } else if (saleForm.coupon_code.toUpperCase() === "FLAT500") {
+      setDiscountAmount(500);
+      toast({ title: "Coupon applied!", description: "₹500 discount applied" });
+    } else if (saleForm.coupon_code) {
+      toast({ title: "Invalid coupon", description: "This coupon code is not valid", variant: "destructive" });
+      setDiscountAmount(0);
+    }
+  };
+
+  const handleSubmitSale = () => {
+    if (!selectedProduct) return;
+    createOrderMutation.mutate({ product: selectedProduct, form: saleForm });
+  };
+
   const filteredCourses = courses.filter((course) => {
     const matchesSearch = 
       course.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -119,7 +231,6 @@ export default function ProductsPage() {
     return matchesSearch && matchesCategory;
   });
 
-  // Group courses by category
   const coursesByCategory = filteredCourses.reduce((acc, course) => {
     const categoryName = course.category_name || "Uncategorized";
     if (!acc[categoryName]) {
@@ -167,10 +278,16 @@ export default function ProductsPage() {
     return course.commission_value;
   };
 
+  const getFinalAmount = () => {
+    if (!selectedProduct) return 0;
+    const basePrice = selectedProduct.sale_price || selectedProduct.price;
+    return Math.max(0, basePrice - discountAmount);
+  };
+
   return (
     <AppLayout
       title="Products"
-      description="Browse available products and their commission rates"
+      description="Browse available products and sell to your customers"
     >
       <div className="space-y-6 animate-fade-in">
         {/* Stats */}
@@ -323,6 +440,15 @@ export default function ProductsPage() {
                             </p>
                           )}
                         </div>
+
+                        {/* Sell Button */}
+                        <Button 
+                          className="w-full mt-3" 
+                          onClick={() => openSellDialog(course)}
+                        >
+                          <ShoppingCart className="h-4 w-4 mr-2" />
+                          Sell This Product
+                        </Button>
                       </div>
                     </CardContent>
                   </Card>
@@ -331,6 +457,204 @@ export default function ProductsPage() {
             </div>
           </div>
         ))}
+
+        {/* Sell Dialog */}
+        <Dialog open={isSellDialogOpen} onOpenChange={setIsSellDialogOpen}>
+          <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <ShoppingCart className="h-5 w-5 text-primary" />
+                Create Sale
+              </DialogTitle>
+              <DialogDescription>
+                Enter customer details to create a new sale for{" "}
+                <span className="font-medium text-foreground">{selectedProduct?.name}</span>
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-4 py-4">
+              {/* Product Summary */}
+              <div className="p-4 bg-muted/50 rounded-lg border border-border">
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                    <GraduationCap className="h-5 w-5 text-primary" />
+                  </div>
+                  <div className="flex-1">
+                    <p className="font-medium">{selectedProduct?.name}</p>
+                    <p className="text-sm text-muted-foreground">
+                      Base Price: {formatCurrency(selectedProduct?.sale_price || selectedProduct?.price || 0)}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Customer Details */}
+              <div className="space-y-4">
+                <h4 className="font-medium flex items-center gap-2">
+                  <User className="h-4 w-4" />
+                  Customer Details
+                </h4>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="customer_name">Customer Name *</Label>
+                  <Input
+                    id="customer_name"
+                    value={saleForm.customer_name}
+                    onChange={(e) => setSaleForm({ ...saleForm, customer_name: e.target.value })}
+                    placeholder="Enter customer's full name"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="customer_email" className="flex items-center gap-2">
+                    <Mail className="h-3.5 w-3.5" />
+                    Email Address *
+                  </Label>
+                  <Input
+                    id="customer_email"
+                    type="email"
+                    value={saleForm.customer_email}
+                    onChange={(e) => setSaleForm({ ...saleForm, customer_email: e.target.value })}
+                    placeholder="customer@example.com"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="customer_phone" className="flex items-center gap-2">
+                    <Phone className="h-3.5 w-3.5" />
+                    Mobile Number
+                  </Label>
+                  <Input
+                    id="customer_phone"
+                    type="tel"
+                    value={saleForm.customer_phone}
+                    onChange={(e) => setSaleForm({ ...saleForm, customer_phone: e.target.value })}
+                    placeholder="+91 9876543210"
+                  />
+                </div>
+              </div>
+
+              {/* Coupon Code */}
+              <div className="space-y-2">
+                <Label htmlFor="coupon_code" className="flex items-center gap-2">
+                  <Tag className="h-3.5 w-3.5" />
+                  Coupon Code (Optional)
+                </Label>
+                <div className="flex gap-2">
+                  <Input
+                    id="coupon_code"
+                    value={saleForm.coupon_code}
+                    onChange={(e) => setSaleForm({ ...saleForm, coupon_code: e.target.value.toUpperCase() })}
+                    placeholder="Enter coupon code"
+                    className="flex-1"
+                  />
+                  <Button 
+                    type="button" 
+                    variant="outline" 
+                    onClick={handleApplyCoupon}
+                    disabled={!saleForm.coupon_code}
+                  >
+                    Apply
+                  </Button>
+                </div>
+                {discountAmount > 0 && (
+                  <p className="text-sm text-success">
+                    Discount applied: {formatCurrency(discountAmount)}
+                  </p>
+                )}
+              </div>
+
+              {/* Payment Method */}
+              <div className="space-y-2">
+                <Label className="flex items-center gap-2">
+                  <CreditCard className="h-3.5 w-3.5" />
+                  Payment Method
+                </Label>
+                <Select
+                  value={saleForm.payment_method}
+                  onValueChange={(value) => setSaleForm({ ...saleForm, payment_method: value })}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select payment method" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="upi">UPI</SelectItem>
+                    <SelectItem value="bank_transfer">Bank Transfer</SelectItem>
+                    <SelectItem value="cash">Cash</SelectItem>
+                    <SelectItem value="card">Credit/Debit Card</SelectItem>
+                    <SelectItem value="other">Other</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Notes */}
+              <div className="space-y-2">
+                <Label htmlFor="notes" className="flex items-center gap-2">
+                  <FileText className="h-3.5 w-3.5" />
+                  Additional Notes (Optional)
+                </Label>
+                <Textarea
+                  id="notes"
+                  value={saleForm.notes}
+                  onChange={(e) => setSaleForm({ ...saleForm, notes: e.target.value })}
+                  placeholder="Any additional information about this sale..."
+                  rows={2}
+                />
+              </div>
+
+              {/* Order Summary */}
+              <div className="p-4 bg-primary/5 rounded-lg border border-primary/20 space-y-2">
+                <h4 className="font-medium">Order Summary</h4>
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Product Price</span>
+                  <span>{formatCurrency(selectedProduct?.sale_price || selectedProduct?.price || 0)}</span>
+                </div>
+                {discountAmount > 0 && (
+                  <div className="flex justify-between text-sm text-success">
+                    <span>Discount</span>
+                    <span>-{formatCurrency(discountAmount)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between font-bold pt-2 border-t border-border">
+                  <span>Final Amount</span>
+                  <span className="text-primary">{formatCurrency(getFinalAmount())}</span>
+                </div>
+                {selectedProduct?.commission_value && (
+                  <div className="flex justify-between text-sm text-success pt-2 border-t border-border">
+                    <span>Your Commission</span>
+                    <span className="font-medium">
+                      {formatCurrency(calculateCommissionAmount(selectedProduct) || 0)}
+                    </span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <DialogFooter>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setIsSellDialogOpen(false);
+                  setSaleForm(initialSaleForm);
+                  setDiscountAmount(0);
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleSubmitSale}
+                disabled={
+                  !saleForm.customer_name || 
+                  !saleForm.customer_email || 
+                  createOrderMutation.isPending
+                }
+              >
+                {createOrderMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                Create Sale
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </AppLayout>
   );
