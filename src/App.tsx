@@ -12,6 +12,7 @@ import CoursesList from "./pages/courses/CoursesList";
 import CategoriesPage from "./pages/courses/CategoriesPage";
 import ProductsPage from "./pages/products/ProductsPage";
 import OrdersList from "./pages/orders/OrdersList";
+import MySalesPage from "./pages/orders/MySalesPage";
 import CommissionsList from "./pages/commissions/CommissionsList";
 import CommissionRulesPage from "./pages/commissions/CommissionRulesPage";
 import PayoutsList from "./pages/payouts/PayoutsList";
@@ -67,6 +68,7 @@ function AppRoutes() {
       <Route path="/categories" element={<ProtectedRoute><CategoriesPage /></ProtectedRoute>} />
       <Route path="/products" element={<ProtectedRoute><ProductsPage /></ProtectedRoute>} />
       <Route path="/orders" element={<ProtectedRoute><OrdersList /></ProtectedRoute>} />
+      <Route path="/my-sales" element={<ProtectedRoute><MySalesPage /></ProtectedRoute>} />
       <Route path="/commissions" element={<ProtectedRoute><CommissionsList /></ProtectedRoute>} />
       <Route path="/commission-rules" element={<ProtectedRoute><CommissionRulesPage /></ProtectedRoute>} />
       <Route path="/payouts" element={<ProtectedRoute><PayoutsList /></ProtectedRoute>} />

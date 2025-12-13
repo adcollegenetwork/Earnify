@@ -114,7 +114,7 @@ const managerNav = [
 const resellerNav = [
   { title: "Dashboard", url: "/", icon: LayoutDashboard },
   { title: "Products", url: "/products", icon: GraduationCap },
-  { title: "My Sales", url: "/orders", icon: ShoppingCart },
+  { title: "My Sales", url: "/my-sales", icon: ShoppingCart },
   { title: "Payouts", url: "/payouts", icon: CreditCard },
   { title: "KYC", url: "/kyc", icon: Shield },
   { title: "Bank Accounts", url: "/bank-accounts", icon: CreditCard },
