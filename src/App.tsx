@@ -9,6 +9,7 @@ import Dashboard from "./pages/Dashboard";
 import ManagersList from "./pages/users/ManagersList";
 import ResellersList from "./pages/users/ResellersList";
 import CoursesList from "./pages/courses/CoursesList";
+import CategoriesPage from "./pages/courses/CategoriesPage";
 import OrdersList from "./pages/orders/OrdersList";
 import CommissionsList from "./pages/commissions/CommissionsList";
 import CommissionRulesPage from "./pages/commissions/CommissionRulesPage";
@@ -62,6 +63,7 @@ function AppRoutes() {
       <Route path="/users/managers" element={<ProtectedRoute><ManagersList /></ProtectedRoute>} />
       <Route path="/users/resellers" element={<ProtectedRoute><ResellersList /></ProtectedRoute>} />
       <Route path="/courses" element={<ProtectedRoute><CoursesList /></ProtectedRoute>} />
+      <Route path="/categories" element={<ProtectedRoute><CategoriesPage /></ProtectedRoute>} />
       <Route path="/orders" element={<ProtectedRoute><OrdersList /></ProtectedRoute>} />
       <Route path="/commissions" element={<ProtectedRoute><CommissionsList /></ProtectedRoute>} />
       <Route path="/commission-rules" element={<ProtectedRoute><CommissionRulesPage /></ProtectedRoute>} />

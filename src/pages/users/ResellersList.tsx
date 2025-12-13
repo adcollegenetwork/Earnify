@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Label } from "@/components/ui/label";
 import {
   Table,
   TableBody,
@@ -14,6 +15,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -42,7 +52,9 @@ import {
   Clock,
   Wallet,
   Copy,
-  Loader2
+  Loader2,
+  UserPlus,
+  MapPin
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -71,6 +83,14 @@ export default function ResellersList() {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [kycFilter, setKycFilter] = useState("all");
+  const [isAddOpen, setIsAddOpen] = useState(false);
+  const [resellerForm, setResellerForm] = useState({
+    full_name: "",
+    email: "",
+    phone: "",
+    region: "",
+    password: "",
+  });
 
   const { data: resellers = [], isLoading } = useQuery({
     queryKey: ["resellers-list"],
@@ -181,6 +201,48 @@ export default function ResellersList() {
     },
   });
 
+  const createResellerMutation = useMutation({
+    mutationFn: async (data: typeof resellerForm) => {
+      // Create user via admin API would require edge function
+      // For now, we'll use signUp but note: this requires a proper admin flow
+      // In production, this should be done via an edge function with admin API
+      const { data: authData, error: authError } = await supabase.auth.signUp({
+        email: data.email,
+        password: data.password,
+        options: {
+          data: {
+            full_name: data.full_name,
+          }
+        }
+      });
+      
+      if (authError) throw authError;
+      if (!authData.user) throw new Error("Failed to create user");
+      
+      // Update the profile with additional info
+      if (data.phone) {
+        await supabase.from("profiles").update({ 
+          phone: data.phone 
+        }).eq("user_id", authData.user.id);
+      }
+      
+      // Update reseller_details with region
+      if (data.region) {
+        await supabase.from("reseller_details").update({ 
+          region: data.region 
+        }).eq("user_id", authData.user.id);
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["resellers-list"] });
+      setIsAddOpen(false);
+      setResellerForm({ full_name: "", email: "", phone: "", region: "", password: "" });
+      toast.success("Reseller created successfully. They will receive an email to confirm their account.");
+    },
+    onError: (error: any) => {
+      toast.error(error.message || "Failed to create reseller");
+    },
+  });
   const filteredResellers = resellers.filter((reseller) => {
     const matchesSearch =
       reseller.full_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -284,7 +346,7 @@ export default function ResellersList() {
           </div>
         </div>
 
-        {/* Filters */}
+        {/* Filters and Add Button */}
         <div className="flex flex-col lg:flex-row gap-4 justify-between">
           <div className="flex flex-1 flex-wrap gap-3">
             <div className="relative flex-1 min-w-[200px] max-w-sm">
@@ -320,6 +382,87 @@ export default function ResellersList() {
               </SelectContent>
             </Select>
           </div>
+          
+          <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
+            <DialogTrigger asChild>
+              <Button>
+                <UserPlus className="h-4 w-4 mr-2" />
+                Add Reseller
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-md">
+              <DialogHeader>
+                <DialogTitle>Add New Reseller</DialogTitle>
+                <DialogDescription>Create a new reseller account</DialogDescription>
+              </DialogHeader>
+              <div className="space-y-4 py-4">
+                <div className="space-y-2">
+                  <Label>Full Name *</Label>
+                  <Input
+                    value={resellerForm.full_name}
+                    onChange={(e) => setResellerForm({ ...resellerForm, full_name: e.target.value })}
+                    placeholder="Enter reseller's full name"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Email Address *</Label>
+                  <Input
+                    type="email"
+                    value={resellerForm.email}
+                    onChange={(e) => setResellerForm({ ...resellerForm, email: e.target.value })}
+                    placeholder="email@example.com"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Password *</Label>
+                  <Input
+                    type="password"
+                    value={resellerForm.password}
+                    onChange={(e) => setResellerForm({ ...resellerForm, password: e.target.value })}
+                    placeholder="Minimum 8 characters"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Phone Number</Label>
+                  <Input
+                    type="tel"
+                    value={resellerForm.phone}
+                    onChange={(e) => setResellerForm({ ...resellerForm, phone: e.target.value })}
+                    placeholder="+91 9876543210"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label className="flex items-center gap-2">
+                    <MapPin className="h-4 w-4" />
+                    Location / Region
+                  </Label>
+                  <Input
+                    value={resellerForm.region}
+                    onChange={(e) => setResellerForm({ ...resellerForm, region: e.target.value })}
+                    placeholder="e.g., Mumbai, Maharashtra"
+                  />
+                </div>
+              </div>
+              <DialogFooter>
+                <Button 
+                  variant="outline" 
+                  onClick={() => {
+                    setIsAddOpen(false);
+                    setResellerForm({ full_name: "", email: "", phone: "", region: "", password: "" });
+                  }}
+                >
+                  Cancel
+                </Button>
+                <Button 
+                  onClick={() => createResellerMutation.mutate(resellerForm)}
+                  disabled={!resellerForm.full_name || !resellerForm.email || !resellerForm.password || resellerForm.password.length < 8 || createResellerMutation.isPending}
+                >
+                  {createResellerMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                  Create Reseller
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </div>
 
         {/* Table */}

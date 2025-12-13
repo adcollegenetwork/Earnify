@@ -18,6 +18,7 @@ import {
   ArrowLeftRight,
   HelpCircle,
   User,
+  FolderOpen,
 } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
@@ -62,7 +63,14 @@ const adminNav = [
       { title: "Resellers", url: "/users/resellers", icon: Users },
     ]
   },
-  { title: "Courses", url: "/courses", icon: GraduationCap },
+  { 
+    title: "Courses", 
+    icon: GraduationCap,
+    items: [
+      { title: "All Courses", url: "/courses", icon: GraduationCap },
+      { title: "Categories", url: "/categories", icon: FolderOpen },
+    ]
+  },
   { title: "Orders", url: "/orders", icon: ShoppingCart },
   { 
     title: "Commissions", 
