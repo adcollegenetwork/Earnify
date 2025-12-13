@@ -38,6 +38,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { 
   Plus, 
   Search, 
@@ -49,7 +50,8 @@ import {
   Percent,
   Eye,
   EyeOff,
-  FolderPlus
+  FolderPlus,
+  Loader2
 } from "lucide-react";
 import { format } from "date-fns";
 
@@ -79,13 +81,15 @@ export default function CoursesList() {
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isCategoryOpen, setIsCategoryOpen] = useState(false);
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
-  const [formData, setFormData] = useState({
+const [formData, setFormData] = useState({
     name: "",
     description: "",
     price: "",
     sale_price: "",
     category_id: "",
     is_active: true,
+    commission_type: "percentage" as "percentage" | "fixed",
+    commission_value: "",
   });
   const [categoryForm, setCategoryForm] = useState({ name: "", description: "" });
   const { toast } = useToast();
@@ -118,18 +122,34 @@ export default function CoursesList() {
 
   const createCourse = useMutation({
     mutationFn: async (data: typeof formData) => {
-      const { error } = await supabase.from("courses").insert({
+      // Insert the course
+      const { data: newCourse, error } = await supabase.from("courses").insert({
         name: data.name,
         description: data.description || null,
         price: parseFloat(data.price),
         sale_price: data.sale_price ? parseFloat(data.sale_price) : null,
         category_id: data.category_id || null,
         is_active: data.is_active,
-      });
+      }).select().single();
       if (error) throw error;
+      
+      // If commission value is provided, create a commission rule for this course
+      if (data.commission_value && parseFloat(data.commission_value) > 0) {
+        const commissionValue = parseFloat(data.commission_value);
+        const { error: ruleError } = await supabase.from("commission_rules").insert({
+          course_id: newCourse.id,
+          rule_type: data.commission_type,
+          first_sale_value: commissionValue,
+          recurring_value: commissionValue,
+          is_global: false,
+          is_active: true,
+        });
+        if (ruleError) throw ruleError;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["courses"] });
+      queryClient.invalidateQueries({ queryKey: ["commission-rules"] });
       setIsAddOpen(false);
       resetForm();
       toast({ title: "Course created successfully" });
@@ -221,6 +241,8 @@ export default function CoursesList() {
       sale_price: "",
       category_id: "",
       is_active: true,
+      commission_type: "percentage",
+      commission_value: "",
     });
   };
 
@@ -233,6 +255,8 @@ export default function CoursesList() {
       sale_price: course.sale_price?.toString() || "",
       category_id: course.category_id || "",
       is_active: course.is_active,
+      commission_type: "percentage",
+      commission_value: "",
     });
     setIsEditOpen(true);
   };
@@ -356,10 +380,51 @@ export default function CoursesList() {
                       />
                     </div>
                   </div>
+                  
+                  {/* Commission Settings */}
+                  <div className="space-y-3 p-4 bg-muted/50 rounded-lg border border-border">
+                    <Label className="text-sm font-medium">Reseller Commission</Label>
+                    <RadioGroup
+                      value={formData.commission_type}
+                      onValueChange={(value) => setFormData({ ...formData, commission_type: value as "percentage" | "fixed" })}
+                      className="flex gap-4"
+                    >
+                      <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="percentage" id="percentage" />
+                        <Label htmlFor="percentage" className="font-normal cursor-pointer flex items-center gap-1">
+                          <Percent className="h-3.5 w-3.5" /> Percentage
+                        </Label>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="fixed" id="fixed" />
+                        <Label htmlFor="fixed" className="font-normal cursor-pointer flex items-center gap-1">
+                          <IndianRupee className="h-3.5 w-3.5" /> Fixed Amount
+                        </Label>
+                      </div>
+                    </RadioGroup>
+                    <div className="space-y-2">
+                      <Label className="text-sm">
+                        {formData.commission_type === "percentage" ? "Commission (%)" : "Commission (₹)"}
+                      </Label>
+                      <Input
+                        type="number"
+                        value={formData.commission_value}
+                        onChange={(e) => setFormData({ ...formData, commission_value: e.target.value })}
+                        placeholder={formData.commission_type === "percentage" ? "e.g., 10" : "e.g., 500"}
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        Amount the reseller will receive for each sale of this course
+                      </p>
+                    </div>
+                  </div>
                 </div>
                 <DialogFooter>
                   <Button variant="outline" onClick={() => { setIsAddOpen(false); resetForm(); }}>Cancel</Button>
-                  <Button onClick={() => createCourse.mutate(formData)} disabled={!formData.name || !formData.price}>
+                  <Button 
+                    onClick={() => createCourse.mutate(formData)} 
+                    disabled={!formData.name || !formData.price || createCourse.isPending}
+                  >
+                    {createCourse.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
                     Create Course
                   </Button>
                 </DialogFooter>
