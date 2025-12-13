@@ -1,0 +1,337 @@
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { AppLayout } from "@/components/layout/AppLayout";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { 
+  Search, 
+  GraduationCap,
+  IndianRupee,
+  Percent,
+  Filter,
+  Loader2,
+  Package
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+
+interface CourseWithCommission {
+  id: string;
+  name: string;
+  description: string | null;
+  price: number;
+  sale_price: number | null;
+  thumbnail_url: string | null;
+  category_id: string | null;
+  category_name: string | null;
+  commission_type: string | null;
+  commission_value: number | null;
+}
+
+interface Category {
+  id: string;
+  name: string;
+}
+
+export default function ProductsPage() {
+  const [searchQuery, setSearchQuery] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("all");
+
+  // Fetch active courses with their commission rules
+  const { data: courses = [], isLoading } = useQuery({
+    queryKey: ["reseller-products"],
+    queryFn: async () => {
+      // Get all active courses
+      const { data: coursesData, error: coursesError } = await supabase
+        .from("courses")
+        .select("*, category:course_categories(name)")
+        .eq("is_active", true)
+        .order("name");
+
+      if (coursesError) throw coursesError;
+
+      // Get all commission rules (global and course-specific)
+      const { data: commissionRules, error: rulesError } = await supabase
+        .from("commission_rules")
+        .select("*")
+        .eq("is_active", true);
+
+      if (rulesError) throw rulesError;
+
+      // Map courses with their applicable commission
+      const coursesWithCommission: CourseWithCommission[] = (coursesData || []).map(course => {
+        // Find the most specific commission rule:
+        // 1. Course-specific rule
+        // 2. Global rule
+        let applicableRule = commissionRules?.find(r => r.course_id === course.id && !r.reseller_id);
+        if (!applicableRule) {
+          applicableRule = commissionRules?.find(r => r.is_global === true && !r.course_id && !r.reseller_id);
+        }
+
+        return {
+          id: course.id,
+          name: course.name,
+          description: course.description,
+          price: course.price,
+          sale_price: course.sale_price,
+          thumbnail_url: course.thumbnail_url,
+          category_id: course.category_id,
+          category_name: course.category?.name || null,
+          commission_type: applicableRule?.rule_type || null,
+          commission_value: applicableRule 
+            ? (applicableRule.first_sale_value || applicableRule.recurring_value) 
+            : null,
+        };
+      });
+
+      return coursesWithCommission;
+    },
+  });
+
+  // Fetch categories for filter
+  const { data: categories = [] } = useQuery({
+    queryKey: ["product-categories"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("course_categories")
+        .select("id, name")
+        .eq("is_active", true)
+        .order("name");
+      if (error) throw error;
+      return data as Category[];
+    },
+  });
+
+  const filteredCourses = courses.filter((course) => {
+    const matchesSearch = 
+      course.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      course.description?.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesCategory = 
+      categoryFilter === "all" || course.category_id === categoryFilter;
+    return matchesSearch && matchesCategory;
+  });
+
+  // Group courses by category
+  const coursesByCategory = filteredCourses.reduce((acc, course) => {
+    const categoryName = course.category_name || "Uncategorized";
+    if (!acc[categoryName]) {
+      acc[categoryName] = [];
+    }
+    acc[categoryName].push(course);
+    return acc;
+  }, {} as Record<string, CourseWithCommission[]>);
+
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency: "INR",
+      maximumFractionDigits: 0,
+    }).format(amount);
+  };
+
+  const getCommissionDisplay = (course: CourseWithCommission) => {
+    if (!course.commission_value) return null;
+    
+    if (course.commission_type === "percentage") {
+      return (
+        <div className="flex items-center gap-1 text-success font-medium">
+          <Percent className="h-3.5 w-3.5" />
+          <span>{course.commission_value}% Commission</span>
+        </div>
+      );
+    } else {
+      return (
+        <div className="flex items-center gap-1 text-success font-medium">
+          <IndianRupee className="h-3.5 w-3.5" />
+          <span>{formatCurrency(course.commission_value)} Commission</span>
+        </div>
+      );
+    }
+  };
+
+  const calculateCommissionAmount = (course: CourseWithCommission) => {
+    if (!course.commission_value) return null;
+    const salePrice = course.sale_price || course.price;
+    
+    if (course.commission_type === "percentage") {
+      return (salePrice * course.commission_value) / 100;
+    }
+    return course.commission_value;
+  };
+
+  return (
+    <AppLayout
+      title="Products"
+      description="Browse available products and their commission rates"
+    >
+      <div className="space-y-6 animate-fade-in">
+        {/* Stats */}
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="bg-card rounded-xl border border-border p-5">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                <Package className="h-5 w-5 text-primary" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold">{courses.length}</p>
+                <p className="text-sm text-muted-foreground">Total Products</p>
+              </div>
+            </div>
+          </div>
+          <div className="bg-card rounded-xl border border-border p-5">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-lg bg-success/10 flex items-center justify-center">
+                <GraduationCap className="h-5 w-5 text-success" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold">{categories.length}</p>
+                <p className="text-sm text-muted-foreground">Categories</p>
+              </div>
+            </div>
+          </div>
+          <div className="bg-card rounded-xl border border-border p-5 col-span-2 lg:col-span-1">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-lg bg-info/10 flex items-center justify-center">
+                <Percent className="h-5 w-5 text-info" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold">
+                  {courses.filter(c => c.commission_value).length}
+                </p>
+                <p className="text-sm text-muted-foreground">With Commission</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Filters */}
+        <div className="flex flex-col sm:flex-row gap-4">
+          <div className="relative flex-1 max-w-sm">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Search products..."
+              className="pl-9"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+          <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+            <SelectTrigger className="w-[180px]">
+              <Filter className="h-4 w-4 mr-2" />
+              <SelectValue placeholder="All Categories" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Categories</SelectItem>
+              {categories.map((cat) => (
+                <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        {/* Loading State */}
+        {isLoading && (
+          <div className="flex items-center justify-center py-12">
+            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+          </div>
+        )}
+
+        {/* Empty State */}
+        {!isLoading && filteredCourses.length === 0 && (
+          <div className="text-center py-12">
+            <Package className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+            <h3 className="text-lg font-medium">No products found</h3>
+            <p className="text-muted-foreground">Try adjusting your search or filter criteria</p>
+          </div>
+        )}
+
+        {/* Products by Category */}
+        {!isLoading && Object.entries(coursesByCategory).map(([categoryName, categoryCourses]) => (
+          <div key={categoryName} className="space-y-4">
+            <div className="flex items-center gap-2">
+              <h2 className="text-lg font-semibold">{categoryName}</h2>
+              <Badge variant="secondary">{categoryCourses.length}</Badge>
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {categoryCourses.map((course) => {
+                const commissionAmount = calculateCommissionAmount(course);
+                
+                return (
+                  <Card key={course.id} className="overflow-hidden hover:shadow-lg transition-shadow">
+                    <CardHeader className="pb-3">
+                      <div className="flex items-start gap-3">
+                        <div className="h-12 w-12 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                          <GraduationCap className="h-6 w-6 text-primary" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <CardTitle className="text-base line-clamp-2">{course.name}</CardTitle>
+                          {course.description && (
+                            <p className="text-sm text-muted-foreground line-clamp-2 mt-1">
+                              {course.description}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="pt-0">
+                      <div className="space-y-3">
+                        {/* Price */}
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm text-muted-foreground">Price</span>
+                          <div className="text-right">
+                            {course.sale_price ? (
+                              <div className="flex items-center gap-2">
+                                <span className="text-sm text-muted-foreground line-through">
+                                  {formatCurrency(course.price)}
+                                </span>
+                                <span className="font-semibold text-foreground">
+                                  {formatCurrency(course.sale_price)}
+                                </span>
+                              </div>
+                            ) : (
+                              <span className="font-semibold">{formatCurrency(course.price)}</span>
+                            )}
+                          </div>
+                        </div>
+                        
+                        {/* Commission */}
+                        <div className="pt-3 border-t border-border">
+                          {course.commission_value ? (
+                            <div className="space-y-2">
+                              {getCommissionDisplay(course)}
+                              {commissionAmount && (
+                                <div className="flex items-center justify-between text-sm">
+                                  <span className="text-muted-foreground">You earn per sale</span>
+                                  <span className="font-bold text-success">
+                                    {formatCurrency(commissionAmount)}
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+                          ) : (
+                            <p className="text-sm text-muted-foreground italic">
+                              Commission not set
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+    </AppLayout>
+  );
+}
