@@ -64,7 +64,14 @@ const adminNav = [
   },
   { title: "Courses", url: "/courses", icon: GraduationCap },
   { title: "Orders", url: "/orders", icon: ShoppingCart },
-  { title: "Commissions", url: "/commissions", icon: Wallet },
+  { 
+    title: "Commissions", 
+    icon: Wallet,
+    items: [
+      { title: "All Commissions", url: "/commissions", icon: Wallet },
+      { title: "Commission Rules", url: "/commission-rules", icon: Settings },
+    ]
+  },
   { 
     title: "Payouts", 
     icon: CreditCard,
