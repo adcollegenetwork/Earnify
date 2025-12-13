@@ -4,6 +4,7 @@ import { AppSidebar } from "./AppSidebar";
 import { Bell, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -34,6 +35,9 @@ export function AppLayout({ children, title, description }: AppLayoutProps) {
               </div>
 
               <div className="flex items-center gap-2">
+                {/* Theme Toggle */}
+                <ThemeToggle />
+                
                 {/* Notifications */}
                 <Button variant="ghost" size="icon" className="relative">
                   <Bell className="h-5 w-5" />
