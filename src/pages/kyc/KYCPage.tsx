@@ -54,6 +54,7 @@ import {
 } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
+import { useNotifications } from "@/hooks/useNotifications";
 
 const documentTypes = [
   { value: "aadhaar", label: "Aadhaar Card" },
@@ -77,6 +78,7 @@ const statusIcons: Record<string, React.ReactNode> = {
 
 export default function KYCPage() {
   const { user } = useAuth();
+  const { notifyKYCApproved, notifyKYCRejected } = useNotifications();
   const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -99,7 +101,20 @@ export default function KYCPage() {
         .select("*")
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return data;
+      
+      // Fetch user profiles separately
+      const userIds = [...new Set(data.map(v => v.user_id))];
+      const { data: profiles } = await supabase
+        .from("profiles")
+        .select("user_id, full_name, email")
+        .in("user_id", userIds);
+      
+      const profileMap = new Map(profiles?.map(p => [p.user_id, p]) || []);
+      
+      return data.map(v => ({
+        ...v,
+        user: profileMap.get(v.user_id) || null
+      }));
     },
   });
 
@@ -149,7 +164,7 @@ export default function KYCPage() {
   });
 
   const approveMutation = useMutation({
-    mutationFn: async (id: string) => {
+    mutationFn: async ({ id, userInfo }: { id: string; userInfo: { full_name: string; email: string } }) => {
       const { error } = await supabase
         .from("kyc_verifications")
         .update({ 
@@ -159,10 +174,16 @@ export default function KYCPage() {
         })
         .eq("id", id);
       if (error) throw error;
+      return userInfo;
     },
-    onSuccess: () => {
+    onSuccess: async (userInfo) => {
       queryClient.invalidateQueries({ queryKey: ["kyc-verifications"] });
       toast.success("KYC approved");
+      
+      // Send email notification
+      if (userInfo) {
+        await notifyKYCApproved(userInfo.email, userInfo.full_name);
+      }
     },
     onError: (error: any) => {
       toast.error(error.message || "Failed to approve KYC");
@@ -182,10 +203,20 @@ export default function KYCPage() {
         .eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       queryClient.invalidateQueries({ queryKey: ["kyc-verifications"] });
       toast.success("KYC rejected");
       setRejectDialogOpen(false);
+      
+      // Send email notification
+      if (selectedKYC?.user) {
+        await notifyKYCRejected(
+          selectedKYC.user.email,
+          selectedKYC.user.full_name,
+          rejectionReason
+        );
+      }
+      
       setRejectionReason("");
     },
     onError: (error: any) => {
@@ -429,7 +460,10 @@ export default function KYCPage() {
                             </DropdownMenuItem>
                             {v.status === "pending" && (
                               <>
-                                <DropdownMenuItem onClick={() => approveMutation.mutate(v.id)}>
+                                <DropdownMenuItem onClick={() => approveMutation.mutate({ 
+                                  id: v.id, 
+                                  userInfo: v.user ? { full_name: v.user.full_name, email: v.user.email } : { full_name: '', email: '' }
+                                })}>
                                   <CheckCircle2 className="h-4 w-4 mr-2 text-green-500" />
                                   Approve
                                 </DropdownMenuItem>

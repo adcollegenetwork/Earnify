@@ -43,13 +43,13 @@ import {
   CheckCircle2,
   XCircle,
   Clock,
-  DollarSign,
   IndianRupee,
   Wallet,
   TrendingUp,
 } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
+import { useNotifications } from "@/hooks/useNotifications";
 
 const statusStyles: Record<string, string> = {
   pending: "bg-yellow-500/10 text-yellow-600 border-yellow-500/20",
@@ -67,6 +67,7 @@ const statusIcons: Record<string, React.ReactNode> = {
 
 export default function PayoutsList() {
   const queryClient = useQueryClient();
+  const { notifyPayoutApproved, notifyPayoutRejected } = useNotifications();
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [processDialogOpen, setProcessDialogOpen] = useState(false);
@@ -84,7 +85,20 @@ export default function PayoutsList() {
         .order("created_at", { ascending: false });
 
       if (error) throw error;
-      return data;
+      
+      // Fetch reseller profiles separately
+      const resellerIds = [...new Set(data.map(p => p.reseller_id))];
+      const { data: profiles } = await supabase
+        .from("profiles")
+        .select("user_id, full_name, email")
+        .in("user_id", resellerIds);
+      
+      const profileMap = new Map(profiles?.map(p => [p.user_id, p]) || []);
+      
+      return data.map(p => ({
+        ...p,
+        reseller: profileMap.get(p.reseller_id) || null
+      }));
     },
   });
 
@@ -99,10 +113,21 @@ export default function PayoutsList() {
         .eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => {
+    onSuccess: async (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["payouts"] });
       toast.success("Payout approved successfully");
       setProcessDialogOpen(false);
+      
+      // Send email notification
+      if (selectedPayout?.reseller) {
+        await notifyPayoutApproved(
+          selectedPayout.reseller.email,
+          selectedPayout.reseller.full_name,
+          selectedPayout.amount,
+          selectedPayout.payment_method
+        );
+      }
+      
       setTransactionRef("");
     },
     onError: (error: any) => {
@@ -121,10 +146,21 @@ export default function PayoutsList() {
         .eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       queryClient.invalidateQueries({ queryKey: ["payouts"] });
       toast.success("Payout rejected");
       setRejectDialogOpen(false);
+      
+      // Send email notification
+      if (selectedPayout?.reseller) {
+        await notifyPayoutRejected(
+          selectedPayout.reseller.email,
+          selectedPayout.reseller.full_name,
+          selectedPayout.amount,
+          rejectionReason
+        );
+      }
+      
       setRejectionReason("");
     },
     onError: (error: any) => {
