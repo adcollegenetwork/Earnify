@@ -59,8 +59,9 @@ interface Order {
   order_status: string;
   is_first_sale: boolean;
   created_at: string;
+  reseller_id: string | null;
   course: { name: string } | null;
-  reseller: { full_name: string } | null;
+  reseller_name?: string | null;
 }
 
 const paymentStatusConfig: Record<string, { label: string; variant: "default" | "secondary" | "destructive" | "outline"; icon: React.ElementType }> = {
@@ -91,8 +92,7 @@ export default function OrdersList() {
         .from("orders")
         .select(`
           *,
-          course:courses(name),
-          reseller:profiles!orders_reseller_id_fkey(full_name)
+          course:courses(name)
         `)
         .order("created_at", { ascending: false });
 
@@ -105,7 +105,27 @@ export default function OrdersList() {
 
       const { data, error } = await query;
       if (error) throw error;
-      return data as unknown as Order[];
+      
+      const ordersData = data as unknown as Order[];
+      
+      // Fetch reseller names separately since there's no FK relationship
+      const resellerIds = [...new Set(ordersData.filter(o => o.reseller_id).map(o => o.reseller_id))] as string[];
+      
+      if (resellerIds.length > 0) {
+        const { data: profiles } = await supabase
+          .from("profiles")
+          .select("user_id, full_name")
+          .in("user_id", resellerIds);
+        
+        const profileMap = new Map(profiles?.map(p => [p.user_id, p.full_name]) || []);
+        
+        return ordersData.map(order => ({
+          ...order,
+          reseller_name: order.reseller_id ? profileMap.get(order.reseller_id) || null : null
+        }));
+      }
+      
+      return ordersData;
     },
   });
 
@@ -259,7 +279,7 @@ export default function OrdersList() {
                         <span className="line-clamp-1">{order.course?.name || "—"}</span>
                       </TableCell>
                       <TableCell>
-                        <span>{order.reseller?.full_name || "Direct"}</span>
+                        <span>{order.reseller_name || "Direct"}</span>
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-col">
@@ -341,7 +361,7 @@ export default function OrdersList() {
                     </div>
                     <div>
                       <p className="text-sm text-muted-foreground">Reseller</p>
-                      <p className="font-medium">{selectedOrder.reseller?.full_name || "Direct Sale"}</p>
+                      <p className="font-medium">{selectedOrder.reseller_name || "Direct Sale"}</p>
                     </div>
                     <div>
                       <p className="text-sm text-muted-foreground">Amount</p>
