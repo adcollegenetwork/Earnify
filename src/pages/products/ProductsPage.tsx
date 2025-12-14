@@ -23,6 +23,8 @@ import {
   Loader2,
   Package,
   ShoppingCart,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 
 interface CourseWithCommission {
@@ -48,6 +50,19 @@ export default function ProductsPage() {
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [isSellDialogOpen, setIsSellDialogOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<CourseWithCommission | null>(null);
+  const [visibleCommissions, setVisibleCommissions] = useState<Set<string>>(new Set());
+
+  const toggleCommissionVisibility = (courseId: string) => {
+    setVisibleCommissions(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(courseId)) {
+        newSet.delete(courseId);
+      } else {
+        newSet.add(courseId);
+      }
+      return newSet;
+    });
+  };
 
   // Fetch active courses with their commission rules
   const { data: courses = [], isLoading } = useQuery({
@@ -304,24 +319,42 @@ export default function ProductsPage() {
                           </div>
                         </div>
                         
-                        {/* Commission */}
+                        {/* Commission Toggle */}
                         <div className="pt-3 border-t border-border">
-                          {course.commission_value ? (
-                            <div className="space-y-2">
-                              {getCommissionDisplay(course)}
-                              {commissionAmount && (
-                                <div className="flex items-center justify-between text-sm">
-                                  <span className="text-muted-foreground">You earn per sale</span>
-                                  <span className="font-bold text-success">
-                                    {formatCurrency(commissionAmount)}
-                                  </span>
-                                </div>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="w-full justify-between text-muted-foreground hover:text-foreground"
+                            onClick={() => toggleCommissionVisibility(course.id)}
+                          >
+                            <span className="text-sm">Commission Details</span>
+                            {visibleCommissions.has(course.id) ? (
+                              <EyeOff className="h-4 w-4" />
+                            ) : (
+                              <Eye className="h-4 w-4" />
+                            )}
+                          </Button>
+                          
+                          {visibleCommissions.has(course.id) && (
+                            <div className="mt-3 p-3 rounded-lg bg-muted/50 space-y-2">
+                              {course.commission_value ? (
+                                <>
+                                  {getCommissionDisplay(course)}
+                                  {commissionAmount && (
+                                    <div className="flex items-center justify-between text-sm">
+                                      <span className="text-muted-foreground">You earn per sale</span>
+                                      <span className="font-bold text-success">
+                                        {formatCurrency(commissionAmount)}
+                                      </span>
+                                    </div>
+                                  )}
+                                </>
+                              ) : (
+                                <p className="text-sm text-muted-foreground italic">
+                                  Commission not set
+                                </p>
                               )}
                             </div>
-                          ) : (
-                            <p className="text-sm text-muted-foreground italic">
-                              Commission not set
-                            </p>
                           )}
                         </div>
 
