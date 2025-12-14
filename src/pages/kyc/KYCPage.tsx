@@ -402,6 +402,7 @@ export default function KYCPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Date</TableHead>
+                  <TableHead>Reseller</TableHead>
                   <TableHead>Document Type</TableHead>
                   <TableHead>Document Number</TableHead>
                   <TableHead>Status</TableHead>
@@ -412,13 +413,13 @@ export default function KYCPage() {
               <TableBody>
                 {isLoading ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="text-center py-8">
+                    <TableCell colSpan={7} className="text-center py-8">
                       Loading verifications...
                     </TableCell>
                   </TableRow>
                 ) : filteredVerifications.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="text-center py-8">
+                    <TableCell colSpan={7} className="text-center py-8">
                       No KYC submissions found
                     </TableCell>
                   </TableRow>
@@ -427,6 +428,12 @@ export default function KYCPage() {
                     <TableRow key={v.id}>
                       <TableCell>
                         {format(new Date(v.created_at), "dd MMM yyyy")}
+                      </TableCell>
+                      <TableCell>
+                        <div>
+                          <p className="font-medium">{v.user?.full_name || "Unknown"}</p>
+                          <p className="text-xs text-muted-foreground">{v.user?.email || "-"}</p>
+                        </div>
                       </TableCell>
                       <TableCell className="font-medium">
                         {getDocumentLabel(v.document_type)}
