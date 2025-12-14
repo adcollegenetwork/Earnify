@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -26,7 +26,18 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  DialogFooter,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { 
   Search, 
   ShoppingCart,
@@ -40,9 +51,12 @@ import {
   XCircle,
   Clock,
   RefreshCcw,
-  Eye
+  Eye,
+  Check,
+  X
 } from "lucide-react";
 import { format } from "date-fns";
+import { toast } from "sonner";
 
 interface Order {
   id: string;
@@ -84,6 +98,9 @@ export default function OrdersList() {
   const [paymentFilter, setPaymentFilter] = useState("all");
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
+  const [confirmAction, setConfirmAction] = useState<{ type: "confirm" | "cancel"; order: Order } | null>(null);
+  
+  const queryClient = useQueryClient();
 
   const { data: orders, isLoading } = useQuery({
     queryKey: ["orders", statusFilter, paymentFilter],
@@ -135,9 +152,56 @@ export default function OrdersList() {
     order.customer_email.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
+  const updateOrderMutation = useMutation({
+    mutationFn: async ({ orderId, orderStatus, paymentStatus }: { orderId: string; orderStatus: string; paymentStatus?: string }) => {
+      const updateData: { order_status: string; payment_status?: string } = { order_status: orderStatus };
+      if (paymentStatus) updateData.payment_status = paymentStatus;
+      
+      const { error } = await supabase
+        .from("orders")
+        .update(updateData)
+        .eq("id", orderId);
+      
+      if (error) throw error;
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["orders"] });
+      toast.success(
+        variables.orderStatus === "confirmed" 
+          ? "Order confirmed successfully" 
+          : "Order cancelled successfully"
+      );
+      setIsDetailOpen(false);
+      setSelectedOrder(null);
+    },
+    onError: (error) => {
+      toast.error("Failed to update order: " + error.message);
+    },
+  });
+
   const openDetail = (order: Order) => {
     setSelectedOrder(order);
     setIsDetailOpen(true);
+  };
+
+  const handleConfirmOrder = (order: Order) => {
+    setConfirmAction({ type: "confirm", order });
+  };
+
+  const handleCancelOrder = (order: Order) => {
+    setConfirmAction({ type: "cancel", order });
+  };
+
+  const executeAction = () => {
+    if (!confirmAction) return;
+    
+    const { type, order } = confirmAction;
+    updateOrderMutation.mutate({
+      orderId: order.id,
+      orderStatus: type === "confirm" ? "confirmed" : "cancelled",
+      paymentStatus: type === "confirm" ? "completed" : undefined,
+    });
+    setConfirmAction(null);
   };
 
   // Calculate stats
@@ -418,10 +482,62 @@ export default function OrdersList() {
                     )}
                   </div>
                 </div>
+
+                {/* Order Status */}
+                <div className="space-y-3">
+                  <h4 className="font-semibold text-sm text-muted-foreground uppercase tracking-wider">Order Status</h4>
+                  <Badge variant={orderStatusConfig[selectedOrder.order_status]?.variant || "secondary"} className="text-sm">
+                    {orderStatusConfig[selectedOrder.order_status]?.label || selectedOrder.order_status}
+                  </Badge>
+                </div>
               </div>
+            )}
+            {selectedOrder && selectedOrder.order_status === "pending" && (
+              <DialogFooter className="gap-2 sm:gap-0">
+                <Button
+                  variant="destructive"
+                  onClick={() => handleCancelOrder(selectedOrder)}
+                  disabled={updateOrderMutation.isPending}
+                >
+                  <X className="h-4 w-4 mr-2" />
+                  Cancel Order
+                </Button>
+                <Button
+                  onClick={() => handleConfirmOrder(selectedOrder)}
+                  disabled={updateOrderMutation.isPending}
+                >
+                  <Check className="h-4 w-4 mr-2" />
+                  Confirm Order
+                </Button>
+              </DialogFooter>
             )}
           </DialogContent>
         </Dialog>
+
+        {/* Confirmation Dialog */}
+        <AlertDialog open={!!confirmAction} onOpenChange={() => setConfirmAction(null)}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                {confirmAction?.type === "confirm" ? "Confirm Order" : "Cancel Order"}
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                {confirmAction?.type === "confirm" 
+                  ? "This will confirm the order and mark payment as completed. The reseller will receive their commission. This action cannot be undone."
+                  : "This will cancel the order. No commission will be generated. This action cannot be undone."}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={executeAction}
+                className={confirmAction?.type === "cancel" ? "bg-destructive hover:bg-destructive/90" : ""}
+              >
+                {confirmAction?.type === "confirm" ? "Confirm Order" : "Cancel Order"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </AppLayout>
   );
