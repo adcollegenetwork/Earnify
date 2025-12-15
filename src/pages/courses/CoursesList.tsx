@@ -66,6 +66,8 @@ interface Course {
   category_id: string | null;
   created_at: string;
   category?: { name: string } | null;
+  commission_type: string | null;
+  commission_value: number | null;
 }
 
 interface Category {
@@ -122,34 +124,21 @@ const [formData, setFormData] = useState({
 
   const createCourse = useMutation({
     mutationFn: async (data: typeof formData) => {
-      // Insert the course
-      const { data: newCourse, error } = await supabase.from("courses").insert({
+      const { error } = await supabase.from("courses").insert({
         name: data.name,
         description: data.description || null,
         price: parseFloat(data.price),
         sale_price: data.sale_price ? parseFloat(data.sale_price) : null,
         category_id: data.category_id || null,
         is_active: data.is_active,
-      }).select().single();
+        commission_type: data.commission_type,
+        commission_value: data.commission_value ? parseFloat(data.commission_value) : 0,
+      });
       if (error) throw error;
-      
-      // If commission value is provided, create a commission rule for this course
-      if (data.commission_value && parseFloat(data.commission_value) > 0) {
-        const commissionValue = parseFloat(data.commission_value);
-        const { error: ruleError } = await supabase.from("commission_rules").insert({
-          course_id: newCourse.id,
-          rule_type: data.commission_type,
-          first_sale_value: commissionValue,
-          recurring_value: commissionValue,
-          is_global: false,
-          is_active: true,
-        });
-        if (ruleError) throw ruleError;
-      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["courses"] });
-      queryClient.invalidateQueries({ queryKey: ["commission-rules"] });
+      queryClient.invalidateQueries({ queryKey: ["reseller-products"] });
       setIsAddOpen(false);
       resetForm();
       toast({ title: "Course created successfully" });
@@ -170,6 +159,8 @@ const [formData, setFormData] = useState({
           sale_price: data.sale_price ? parseFloat(data.sale_price) : null,
           category_id: data.category_id || null,
           is_active: data.is_active,
+          commission_type: data.commission_type,
+          commission_value: data.commission_value ? parseFloat(data.commission_value) : 0,
         })
         .eq("id", id);
       if (error) throw error;
@@ -255,8 +246,8 @@ const [formData, setFormData] = useState({
       sale_price: course.sale_price?.toString() || "",
       category_id: course.category_id || "",
       is_active: course.is_active,
-      commission_type: "percentage",
-      commission_value: "",
+      commission_type: (course.commission_type as "percentage" | "fixed") || "percentage",
+      commission_value: course.commission_value?.toString() || "",
     });
     setIsEditOpen(true);
   };
@@ -617,6 +608,40 @@ const [formData, setFormData] = useState({
                     type="number"
                     value={formData.sale_price}
                     onChange={(e) => setFormData({ ...formData, sale_price: e.target.value })}
+                  />
+                </div>
+              </div>
+              
+              {/* Commission Settings */}
+              <div className="space-y-3 p-4 bg-muted/50 rounded-lg border border-border">
+                <Label className="text-sm font-medium">Reseller Commission</Label>
+                <RadioGroup
+                  value={formData.commission_type}
+                  onValueChange={(value) => setFormData({ ...formData, commission_type: value as "percentage" | "fixed" })}
+                  className="flex gap-4"
+                >
+                  <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="percentage" id="edit-percentage" />
+                    <Label htmlFor="edit-percentage" className="font-normal cursor-pointer flex items-center gap-1">
+                      <Percent className="h-3.5 w-3.5" /> Percentage
+                    </Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="fixed" id="edit-fixed" />
+                    <Label htmlFor="edit-fixed" className="font-normal cursor-pointer flex items-center gap-1">
+                      <IndianRupee className="h-3.5 w-3.5" /> Fixed Amount
+                    </Label>
+                  </div>
+                </RadioGroup>
+                <div className="space-y-2">
+                  <Label className="text-sm">
+                    {formData.commission_type === "percentage" ? "Commission (%)" : "Commission (₹)"}
+                  </Label>
+                  <Input
+                    type="number"
+                    value={formData.commission_value}
+                    onChange={(e) => setFormData({ ...formData, commission_value: e.target.value })}
+                    placeholder={formData.commission_type === "percentage" ? "e.g., 10" : "e.g., 500"}
                   />
                 </div>
               </div>

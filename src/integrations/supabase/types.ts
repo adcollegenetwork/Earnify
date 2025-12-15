@@ -247,6 +247,8 @@ export type Database = {
       courses: {
         Row: {
           category_id: string | null
+          commission_type: string | null
+          commission_value: number | null
           created_at: string | null
           created_by: string | null
           description: string | null
@@ -260,6 +262,8 @@ export type Database = {
         }
         Insert: {
           category_id?: string | null
+          commission_type?: string | null
+          commission_value?: number | null
           created_at?: string | null
           created_by?: string | null
           description?: string | null
@@ -273,6 +277,8 @@ export type Database = {
         }
         Update: {
           category_id?: string | null
+          commission_type?: string | null
+          commission_value?: number | null
           created_at?: string | null
           created_by?: string | null
           description?: string | null
@@ -333,30 +339,6 @@ export type Database = {
           user_id?: string
           verified_at?: string | null
           verified_by?: string | null
-        }
-        Relationships: []
-      }
-      manager_reseller_assignments: {
-        Row: {
-          assigned_at: string
-          id: string
-          is_active: boolean | null
-          manager_id: string
-          reseller_id: string
-        }
-        Insert: {
-          assigned_at?: string
-          id?: string
-          is_active?: boolean | null
-          manager_id: string
-          reseller_id: string
-        }
-        Update: {
-          assigned_at?: string
-          id?: string
-          is_active?: boolean | null
-          manager_id?: string
-          reseller_id?: string
         }
         Relationships: []
       }
@@ -657,9 +639,18 @@ export type Database = {
       }
       reseller_details: {
         Row: {
+          aadhaar_document_url: string | null
+          aadhaar_number: string | null
+          aadhaar_verified: boolean | null
           affiliate_link: string | null
           created_at: string
           id: string
+          kyc_status: string | null
+          kyc_verified_at: string | null
+          kyc_verified_by: string | null
+          pan_document_url: string | null
+          pan_number: string | null
+          pan_verified: boolean | null
           referral_code: string
           region: string | null
           sales_count: number | null
@@ -669,9 +660,18 @@ export type Database = {
           wallet_balance: number | null
         }
         Insert: {
+          aadhaar_document_url?: string | null
+          aadhaar_number?: string | null
+          aadhaar_verified?: boolean | null
           affiliate_link?: string | null
           created_at?: string
           id?: string
+          kyc_status?: string | null
+          kyc_verified_at?: string | null
+          kyc_verified_by?: string | null
+          pan_document_url?: string | null
+          pan_number?: string | null
+          pan_verified?: boolean | null
           referral_code: string
           region?: string | null
           sales_count?: number | null
@@ -681,9 +681,18 @@ export type Database = {
           wallet_balance?: number | null
         }
         Update: {
+          aadhaar_document_url?: string | null
+          aadhaar_number?: string | null
+          aadhaar_verified?: boolean | null
           affiliate_link?: string | null
           created_at?: string
           id?: string
+          kyc_status?: string | null
+          kyc_verified_at?: string | null
+          kyc_verified_by?: string | null
+          pan_document_url?: string | null
+          pan_number?: string | null
+          pan_verified?: boolean | null
           referral_code?: string
           region?: string | null
           sales_count?: number | null

@@ -6,7 +6,6 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
-import ManagersList from "./pages/users/ManagersList";
 import ResellersList from "./pages/users/ResellersList";
 import CoursesList from "./pages/courses/CoursesList";
 import CategoriesPage from "./pages/courses/CategoriesPage";
@@ -14,14 +13,12 @@ import ProductsPage from "./pages/products/ProductsPage";
 import OrdersList from "./pages/orders/OrdersList";
 import MySalesPage from "./pages/orders/MySalesPage";
 import CommissionsList from "./pages/commissions/CommissionsList";
-import CommissionRulesPage from "./pages/commissions/CommissionRulesPage";
 import PayoutsList from "./pages/payouts/PayoutsList";
 import TransactionsList from "./pages/payouts/TransactionsList";
 import ReportsPage from "./pages/reports/ReportsPage";
 import MarketingList from "./pages/marketing/MarketingList";
 import NotificationsPage from "./pages/notifications/NotificationsPage";
 import SettingsPage from "./pages/settings/SettingsPage";
-import KYCPage from "./pages/kyc/KYCPage";
 import BankAccountsPage from "./pages/kyc/BankAccountsPage";
 import ProfilePage from "./pages/profile/ProfilePage";
 import SupportPage from "./pages/support/SupportPage";
@@ -62,7 +59,6 @@ function AppRoutes() {
     <Routes>
       <Route path="/auth" element={user ? <Navigate to="/" replace /> : <Auth />} />
       <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-      <Route path="/users/managers" element={<ProtectedRoute><ManagersList /></ProtectedRoute>} />
       <Route path="/users/resellers" element={<ProtectedRoute><ResellersList /></ProtectedRoute>} />
       <Route path="/courses" element={<ProtectedRoute><CoursesList /></ProtectedRoute>} />
       <Route path="/categories" element={<ProtectedRoute><CategoriesPage /></ProtectedRoute>} />
@@ -70,14 +66,12 @@ function AppRoutes() {
       <Route path="/orders" element={<ProtectedRoute><OrdersList /></ProtectedRoute>} />
       <Route path="/my-sales" element={<ProtectedRoute><MySalesPage /></ProtectedRoute>} />
       <Route path="/commissions" element={<ProtectedRoute><CommissionsList /></ProtectedRoute>} />
-      <Route path="/commission-rules" element={<ProtectedRoute><CommissionRulesPage /></ProtectedRoute>} />
       <Route path="/payouts" element={<ProtectedRoute><PayoutsList /></ProtectedRoute>} />
       <Route path="/transactions" element={<ProtectedRoute><TransactionsList /></ProtectedRoute>} />
       <Route path="/reports" element={<ProtectedRoute><ReportsPage /></ProtectedRoute>} />
       <Route path="/marketing" element={<ProtectedRoute><MarketingList /></ProtectedRoute>} />
       <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
       <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
-      <Route path="/kyc" element={<ProtectedRoute><KYCPage /></ProtectedRoute>} />
       <Route path="/bank-accounts" element={<ProtectedRoute><BankAccountsPage /></ProtectedRoute>} />
       <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
       <Route path="/support" element={<ProtectedRoute><SupportPage /></ProtectedRoute>} />

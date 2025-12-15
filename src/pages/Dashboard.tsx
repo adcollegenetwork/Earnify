@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 
 export default function Dashboard() {
-  const { profile, user, isAdmin, isManager, isReseller } = useAuth();
+  const { profile, user, isAdmin, isReseller } = useAuth();
 
   const { data: stats, isLoading } = useQuery({
     queryKey: ["dashboard-stats", user?.id],
@@ -124,7 +124,7 @@ export default function Dashboard() {
                 icon={<ShoppingCart className="h-5 w-5 text-success" />}
                 iconBg="bg-success/10"
               />
-              {(isAdmin || isManager) && (
+              {isAdmin && (
                 <KPICard
                   title="Active Resellers"
                   value={(stats?.activeResellers || 0).toLocaleString("en-IN")}
