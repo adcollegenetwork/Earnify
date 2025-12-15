@@ -64,7 +64,7 @@ export default function ProductsPage() {
     });
   };
 
-  // Fetch active courses with their commission rules
+  // Fetch active courses with their commission (now stored directly on course)
   const { data: courses = [], isLoading } = useQuery({
     queryKey: ["reseller-products"],
     queryFn: async () => {
@@ -76,34 +76,18 @@ export default function ProductsPage() {
 
       if (coursesError) throw coursesError;
 
-      const { data: commissionRules, error: rulesError } = await supabase
-        .from("commission_rules")
-        .select("*")
-        .eq("is_active", true);
-
-      if (rulesError) throw rulesError;
-
-      const coursesWithCommission: CourseWithCommission[] = (coursesData || []).map(course => {
-        let applicableRule = commissionRules?.find(r => r.course_id === course.id && !r.reseller_id);
-        if (!applicableRule) {
-          applicableRule = commissionRules?.find(r => r.is_global === true && !r.course_id && !r.reseller_id);
-        }
-
-        return {
-          id: course.id,
-          name: course.name,
-          description: course.description,
-          price: course.price,
-          sale_price: course.sale_price,
-          thumbnail_url: course.thumbnail_url,
-          category_id: course.category_id,
-          category_name: course.category?.name || null,
-          commission_type: applicableRule?.rule_type || null,
-          commission_value: applicableRule 
-            ? (applicableRule.first_sale_value || applicableRule.recurring_value) 
-            : null,
-        };
-      });
+      const coursesWithCommission: CourseWithCommission[] = (coursesData || []).map(course => ({
+        id: course.id,
+        name: course.name,
+        description: course.description,
+        price: course.price,
+        sale_price: course.sale_price,
+        thumbnail_url: course.thumbnail_url,
+        category_id: course.category_id,
+        category_name: course.category?.name || null,
+        commission_type: course.commission_type || null,
+        commission_value: course.commission_value || null,
+      }));
 
       return coursesWithCommission;
     },

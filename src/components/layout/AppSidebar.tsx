@@ -55,14 +55,7 @@ import {
 
 const adminNav = [
   { title: "Dashboard", url: "/", icon: LayoutDashboard },
-  { 
-    title: "Users", 
-    icon: Users,
-    items: [
-      { title: "Managers", url: "/users/managers", icon: UserCog },
-      { title: "Resellers", url: "/users/resellers", icon: Users },
-    ]
-  },
+  { title: "Resellers", url: "/users/resellers", icon: Users },
   { 
     title: "Courses", 
     icon: GraduationCap,
@@ -72,28 +65,13 @@ const adminNav = [
     ]
   },
   { title: "Orders", url: "/orders", icon: ShoppingCart },
-  { 
-    title: "Commissions", 
-    icon: Wallet,
-    items: [
-      { title: "All Commissions", url: "/commissions", icon: Wallet },
-      { title: "Commission Rules", url: "/commission-rules", icon: Settings },
-    ]
-  },
+  { title: "Commissions", url: "/commissions", icon: Wallet },
   { 
     title: "Payouts", 
     icon: CreditCard,
     items: [
       { title: "Payout Requests", url: "/payouts", icon: CreditCard },
       { title: "Transactions", url: "/transactions", icon: ArrowLeftRight },
-    ]
-  },
-  { 
-    title: "KYC", 
-    icon: Shield,
-    items: [
-      { title: "Verifications", url: "/kyc", icon: FileCheck },
-      { title: "Bank Accounts", url: "/bank-accounts", icon: CreditCard },
     ]
   },
   { title: "Reports", url: "/reports", icon: BarChart3 },
@@ -103,20 +81,12 @@ const adminNav = [
   { title: "Settings", url: "/settings", icon: Settings },
 ];
 
-const managerNav = [
-  { title: "Dashboard", url: "/", icon: LayoutDashboard },
-  { title: "My Resellers", url: "/users/resellers", icon: Users },
-  { title: "Orders", url: "/orders", icon: ShoppingCart },
-  { title: "Commissions", url: "/commissions", icon: Wallet },
-  { title: "Reports", url: "/reports", icon: BarChart3 },
-];
-
 const resellerNav = [
   { title: "Dashboard", url: "/", icon: LayoutDashboard },
   { title: "Products", url: "/products", icon: GraduationCap },
   { title: "My Sales", url: "/my-sales", icon: ShoppingCart },
+  { title: "My Commissions", url: "/commissions", icon: Wallet },
   { title: "Payouts", url: "/payouts", icon: CreditCard },
-  { title: "KYC", url: "/kyc", icon: Shield },
   { title: "Bank Accounts", url: "/bank-accounts", icon: CreditCard },
   { title: "Marketing", url: "/marketing", icon: Megaphone },
   { title: "Support", url: "/support", icon: HelpCircle },
@@ -131,7 +101,7 @@ const financeNav = [
 ];
 
 export function AppSidebar() {
-  const { profile, role, signOut, isAdmin, isManager, isReseller, isFinance } = useAuth();
+  const { profile, role, signOut, isAdmin, isReseller, isFinance } = useAuth();
   const location = useLocation();
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
@@ -139,7 +109,6 @@ export function AppSidebar() {
   // Get navigation based on role
   const getNavItems = () => {
     if (isAdmin) return adminNav;
-    if (isManager) return managerNav;
     if (isFinance) return financeNav;
     return resellerNav;
   };
@@ -149,7 +118,6 @@ export function AppSidebar() {
   const getRoleBadge = () => {
     switch (role) {
       case "super_admin": return "Super Admin";
-      case "manager": return "Manager";
       case "finance": return "Finance";
       case "support": return "Support";
       default: return "Reseller";

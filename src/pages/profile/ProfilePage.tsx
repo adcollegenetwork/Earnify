@@ -78,7 +78,6 @@ export default function ProfilePage() {
   const getRoleBadge = () => {
     switch (role) {
       case "super_admin": return { label: "Super Admin", color: "bg-red-500/10 text-red-600 border-red-500/20" };
-      case "manager": return { label: "Manager", color: "bg-blue-500/10 text-blue-600 border-blue-500/20" };
       case "finance": return { label: "Finance", color: "bg-green-500/10 text-green-600 border-green-500/20" };
       case "support": return { label: "Support", color: "bg-purple-500/10 text-purple-600 border-purple-500/20" };
       default: return { label: "Reseller", color: "bg-orange-500/10 text-orange-600 border-orange-500/20" };

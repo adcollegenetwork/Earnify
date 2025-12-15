@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, ReactNode } from "react
 import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 
-type AppRole = "super_admin" | "manager" | "reseller" | "finance" | "support";
+type AppRole = "super_admin" | "reseller" | "finance" | "support";
 
 interface Profile {
   id: string;
@@ -26,7 +26,6 @@ interface AuthContextType {
   signUp: (email: string, password: string, fullName: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
   isAdmin: boolean;
-  isManager: boolean;
   isReseller: boolean;
   isFinance: boolean;
   isSupport: boolean;
@@ -143,7 +142,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     signUp,
     signOut,
     isAdmin: role === "super_admin",
-    isManager: role === "manager",
     isReseller: role === "reseller",
     isFinance: role === "finance",
     isSupport: role === "support",

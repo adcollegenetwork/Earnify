@@ -75,7 +75,6 @@ interface ResellerData {
   wallet_balance: number;
   total_earnings: number;
   sales_count: number;
-  manager_name: string | null;
 }
 
 export default function ResellersList() {
@@ -122,36 +121,6 @@ export default function ResellersList() {
 
       if (detailsError) throw detailsError;
 
-      // Get manager assignments
-      const { data: assignments, error: assignmentsError } = await supabase
-        .from("manager_reseller_assignments")
-        .select("reseller_id, manager_id")
-        .in("reseller_id", resellerUserIds)
-        .eq("is_active", true);
-
-      if (assignmentsError) throw assignmentsError;
-
-      // Get manager profiles for names
-      const managerIds = [...new Set(assignments?.map(a => a.manager_id) || [])];
-      let managerProfiles: Record<string, string> = {};
-      
-      if (managerIds.length > 0) {
-        const { data: mProfiles } = await supabase
-          .from("profiles")
-          .select("user_id, full_name")
-          .in("user_id", managerIds);
-        
-        mProfiles?.forEach(p => {
-          managerProfiles[p.user_id] = p.full_name;
-        });
-      }
-
-      // Map reseller to manager name
-      const resellerManager: Record<string, string> = {};
-      assignments?.forEach(a => {
-        resellerManager[a.reseller_id] = managerProfiles[a.manager_id] || "Unknown";
-      });
-
       // Create details map
       const detailsMap: Record<string, any> = {};
       resellerDetails?.forEach(d => {
@@ -169,14 +138,13 @@ export default function ResellersList() {
           phone: p.phone,
           avatar_url: p.avatar_url,
           is_active: p.is_active ?? true,
-          kyc_status: p.kyc_status || "pending",
+          kyc_status: details.kyc_status || "pending",
           created_at: p.created_at,
           referral_code: details.referral_code || "",
           region: details.region,
           wallet_balance: Number(details.wallet_balance) || 0,
           total_earnings: Number(details.total_earnings) || 0,
           sales_count: details.sales_count || 0,
-          manager_name: resellerManager[p.user_id] || null,
         };
       });
 
@@ -473,7 +441,6 @@ export default function ResellersList() {
                 <TableRow className="bg-muted/50">
                   <TableHead>Reseller</TableHead>
                   <TableHead>Referral Code</TableHead>
-                  <TableHead>Manager</TableHead>
                   <TableHead className="text-right">Wallet</TableHead>
                   <TableHead className="text-center">Sales</TableHead>
                   <TableHead className="text-center">KYC</TableHead>
@@ -484,13 +451,13 @@ export default function ResellersList() {
               <TableBody>
                 {isLoading ? (
                   <TableRow>
-                    <TableCell colSpan={8} className="text-center py-8">
+                    <TableCell colSpan={7} className="text-center py-8">
                       <Loader2 className="h-6 w-6 animate-spin mx-auto text-muted-foreground" />
                     </TableCell>
                   </TableRow>
                 ) : filteredResellers.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
                       No resellers found
                     </TableCell>
                   </TableRow>
@@ -525,9 +492,6 @@ export default function ResellersList() {
                             <Copy className="h-3 w-3" />
                           </Button>
                         </div>
-                      </TableCell>
-                      <TableCell>
-                        <span className="text-sm">{reseller.manager_name || "-"}</span>
                       </TableCell>
                       <TableCell className="text-right">
                         <p className="font-medium">{formatCurrency(reseller.wallet_balance)}</p>
