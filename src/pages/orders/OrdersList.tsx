@@ -163,12 +163,43 @@ export default function OrdersList() {
         .eq("id", orderId);
       
       if (error) throw error;
+
+      // When order is confirmed, also approve the related commission
+      if (orderStatus === "confirmed") {
+        const { error: commissionError } = await supabase
+          .from("commissions")
+          .update({ 
+            status: "approved", 
+            approved_at: new Date().toISOString() 
+          })
+          .eq("order_id", orderId);
+        
+        if (commissionError) {
+          console.error("Failed to approve commission:", commissionError);
+        }
+      }
+      
+      // When order is cancelled, also cancel the related commission
+      if (orderStatus === "cancelled") {
+        const { error: commissionError } = await supabase
+          .from("commissions")
+          .update({ 
+            status: "cancelled", 
+            adjustment_reason: "Order cancelled" 
+          })
+          .eq("order_id", orderId);
+        
+        if (commissionError) {
+          console.error("Failed to cancel commission:", commissionError);
+        }
+      }
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["orders"] });
+      queryClient.invalidateQueries({ queryKey: ["commissions"] });
       toast.success(
         variables.orderStatus === "confirmed" 
-          ? "Order confirmed successfully" 
+          ? "Order confirmed and commission approved" 
           : "Order cancelled successfully"
       );
       setIsDetailOpen(false);

@@ -66,9 +66,17 @@ interface Order {
 
 interface Commission {
   id: string;
+  order_id: string;
   commission_amount: number;
   status: string;
 }
+
+const commissionStatusConfig: Record<string, { label: string; variant: "default" | "secondary" | "destructive" | "outline"; icon: React.ElementType }> = {
+  pending: { label: "Pending", variant: "secondary", icon: Clock },
+  approved: { label: "Approved", variant: "default", icon: CheckCircle },
+  paid: { label: "Paid", variant: "outline", icon: CheckCircle },
+  cancelled: { label: "Cancelled", variant: "destructive", icon: XCircle },
+};
 
 const paymentStatusConfig: Record<string, { label: string; variant: "default" | "secondary" | "destructive" | "outline"; icon: React.ElementType }> = {
   pending: { label: "Pending", variant: "secondary", icon: Clock },
@@ -152,7 +160,8 @@ export default function MySalesPage() {
     confirmed: orders?.filter(o => o.order_status === "confirmed").length || 0,
     pending: orders?.filter(o => o.order_status === "pending").length || 0,
     totalSales: orders?.filter(o => o.payment_status === "completed").reduce((sum, o) => sum + Number(o.final_amount), 0) || 0,
-    totalCommissions: commissions?.reduce((sum, c) => sum + Number(c.commission_amount), 0) || 0,
+    pendingCommissions: commissions?.filter(c => c.status === "pending").reduce((sum, c) => sum + Number(c.commission_amount), 0) || 0,
+    approvedCommissions: commissions?.filter(c => c.status === "approved" || c.status === "paid").reduce((sum, c) => sum + Number(c.commission_amount), 0) || 0,
   };
 
   return (
@@ -165,7 +174,7 @@ export default function MySalesPage() {
         </div>
 
         {/* Stats */}
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
           <div className="kpi-card">
             <p className="text-sm text-muted-foreground">Total Sales</p>
             <p className="text-2xl font-bold">{stats.total}</p>
@@ -186,10 +195,17 @@ export default function MySalesPage() {
             </p>
           </div>
           <div className="kpi-card">
-            <p className="text-sm text-muted-foreground">Total Earned</p>
-            <p className="text-2xl font-bold flex items-center text-primary">
+            <p className="text-sm text-muted-foreground">Pending Earnings</p>
+            <p className="text-2xl font-bold flex items-center text-warning">
               <IndianRupee className="h-5 w-5" />
-              {stats.totalCommissions.toLocaleString()}
+              {stats.pendingCommissions.toLocaleString()}
+            </p>
+          </div>
+          <div className="kpi-card">
+            <p className="text-sm text-muted-foreground">Approved Earnings</p>
+            <p className="text-2xl font-bold flex items-center text-success">
+              <IndianRupee className="h-5 w-5" />
+              {stats.approvedCommissions.toLocaleString()}
             </p>
           </div>
         </div>
@@ -300,9 +316,17 @@ export default function MySalesPage() {
                       </TableCell>
                       <TableCell>
                         {commission ? (
-                          <div className="flex items-center gap-1 text-primary font-medium">
-                            <TrendingUp className="h-3 w-3" />
-                            ₹{Number(commission.commission_amount).toLocaleString()}
+                          <div className="flex flex-col gap-1">
+                            <span className="font-medium flex items-center text-primary">
+                              <TrendingUp className="h-3 w-3 mr-1" />
+                              ₹{Number(commission.commission_amount).toLocaleString()}
+                            </span>
+                            <Badge 
+                              variant={commissionStatusConfig[commission.status]?.variant || "secondary"} 
+                              className="text-xs w-fit"
+                            >
+                              {commissionStatusConfig[commission.status]?.label || commission.status}
+                            </Badge>
                           </div>
                         ) : (
                           <span className="text-muted-foreground">—</span>
