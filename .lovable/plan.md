@@ -1,110 +1,93 @@
-# Implementation Plan: Product Enhancement and Commission Flow System
 
-## ✅ STATUS: COMPLETED
+# Fix: KYC Status Sync - Profile Page Not Showing Approved Status
 
-All five features have been successfully implemented.
+## Problem Analysis
 
----
+The KYC status is stored in two places but only one is being updated during approval:
 
-## ✅ Feature 1: Commission Flow - Auto-Approve on Order Confirm
+| Table | Current Behavior |
+|-------|------------------|
+| `reseller_details.kyc_status` | ✅ Updated when Super Admin approves |
+| `profiles.kyc_status` | ❌ Stays "pending" (not synced) |
 
-**Implementation:**
-- Modified `calculate_order_commission()` database function to automatically set commission status to `'approved'` when order is confirmed
-- This triggers the existing `credit_wallet_on_commission_approved()` trigger which:
-  - Credits `wallet_balance` in `reseller_details`
-  - Updates `total_earnings`
-  - Creates `wallet_transactions` record
-- No manual commission approval step needed - fully automated
+The Profile page displays status from `profiles.kyc_status`, which is never updated when Super Admin approves KYC.
 
----
-
-## ✅ Feature 2: Rename "Courses" to "Products"
-
-**Files Modified:**
-- `src/pages/courses/CoursesList.tsx` - All labels updated to "Products"
-- `src/pages/products/ProductsPage.tsx` - Updated icons and labels
-- `src/components/layout/AppSidebar.tsx` - Navigation updated for admin and reseller
-- Toast messages, dialog titles, and search placeholders all updated
-
-**Note:** Database table remains `courses` internally for compatibility.
+**Database Evidence:**
+- 3 users found where `profiles.kyc_status = 'pending'` but `reseller_details.kyc_status = 'verified'`
 
 ---
 
-## ✅ Feature 3: Product Image Upload
+## Solution
 
-**New Components:**
-- `src/components/products/ProductImageUpload.tsx` - Drag-and-drop image upload with preview
+### Option 1: Create Reverse Sync Trigger (Recommended)
+Add a database trigger that syncs KYC status FROM `reseller_details` TO `profiles` when status changes.
 
-**Database Changes:**
-- Created `product-images` storage bucket with public access
-- Uses existing `thumbnail_url` column in `courses` table
+### Option 2: Update Both Tables in Code
+Modify the `KYCVerificationPage.tsx` mutation to update both tables when approving/rejecting KYC.
 
-**Features:**
-- Drag-and-drop or click to upload
-- Image preview with remove option
-- 5MB file size limit
-- JPG/PNG support
+**We'll implement Option 2** (code-based sync) because:
+- It's simpler and doesn't require database migrations
+- Ensures immediate consistency
+- We also need to fix existing out-of-sync records
 
 ---
 
-## ✅ Feature 4: Product Tags System
+## Implementation Steps
 
-**New Files:**
-- `src/components/products/ProductTagBadge.tsx` - Tag badge display component
-- `src/pages/settings/TagsManagementPage.tsx` - Admin tag management page
+### Step 1: Fix KYC Approval Mutation
+Modify `src/pages/kyc/KYCVerificationPage.tsx` to update `profiles.kyc_status` when approving KYC:
 
-**Database Changes:**
-- Created `product_tags` table (name, badge_color, badge_text_color, discount_percentage)
-- Created `course_tags` junction table for many-to-many relationship
-- RLS policies for secure access
+```typescript
+// In approveMutation - after updating reseller_details
+if (newAadhaar && newPan) {
+  updates.kyc_status = "verified";
+  
+  // Also sync to profiles table
+  await supabase
+    .from("profiles")
+    .update({ kyc_status: "verified" })
+    .eq("user_id", userId);
+}
+```
 
-**Default Tags Created:**
-- Hot (Red)
-- Sale (Orange)
-- New (Green)
-- Best Seller (Purple)
-- Limited Time (Pink)
+### Step 2: Fix KYC Rejection Mutation
+Modify rejection to also update `profiles.kyc_status`:
 
-**Route Added:** `/tags`
+```typescript
+// In rejectMutation - after updating reseller_details
+await supabase
+  .from("profiles")
+  .update({ kyc_status: "rejected" })
+  .eq("user_id", userId);
+```
+
+### Step 3: Fix Existing Out-of-Sync Records
+Run a one-time sync to fix the 3+ users with mismatched status:
+
+```sql
+UPDATE profiles p
+SET kyc_status = rd.kyc_status
+FROM reseller_details rd
+WHERE p.user_id = rd.user_id
+AND p.kyc_status != rd.kyc_status;
+```
 
 ---
 
-## ✅ Feature 5: New Order Popup Notifications
+## Files to Modify
 
-**New Files:**
-- `src/hooks/useRealtimeOrders.ts` - Real-time order subscription hook
-
-**Features:**
-- Supabase Realtime enabled on `orders` table
-- Toast notification when new order is received (for admins)
-- Unread order count badge on sidebar "Orders" menu item
-- Uses `admin_read_at` column to track read/unread status
-
----
-
-## Technical Summary
-
-### Files Created
-| File | Purpose |
+| File | Changes |
 |------|---------|
-| `src/components/products/ProductImageUpload.tsx` | Image upload with drag-drop |
-| `src/components/products/ProductTagBadge.tsx` | Tag badge display |
-| `src/pages/settings/TagsManagementPage.tsx` | Admin tag management |
-| `src/hooks/useRealtimeOrders.ts` | Real-time order subscription |
+| `src/pages/kyc/KYCVerificationPage.tsx` | Add profile sync in approve/reject mutations |
 
-### Database Migrations Applied
-1. Created `product_tags` table with RLS
-2. Created `course_tags` junction table with RLS
-3. Created `product-images` storage bucket with policies
-4. Enabled Supabase Realtime on `orders` table
-5. Modified `calculate_order_commission()` for auto-approve
-6. Inserted default promotional tags
+## Database Fix
+- Sync existing mismatched records via migration
 
 ---
 
-## Future Enhancements (Optional)
-1. Add tag selection in product create/edit forms
-2. Display product tags on reseller product cards
-3. Add audio notification for new orders
-4. Bulk "mark all as read" for orders
-5. Tag-based filtering on products page
+## Result
+
+After implementation:
+- When Super Admin approves KYC → both `reseller_details` AND `profiles` are updated
+- Profile page will correctly show "Verified" status
+- Existing out-of-sync users will be fixed
