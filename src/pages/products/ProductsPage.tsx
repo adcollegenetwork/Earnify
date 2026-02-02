@@ -25,6 +25,7 @@ import {
   ShoppingCart,
   Eye,
   EyeOff,
+  Sparkles,
 } from "lucide-react";
 
 interface ProductTag {
@@ -167,14 +168,14 @@ export default function ProductsPage() {
     
     if (course.commission_type === "percentage") {
       return (
-        <div className="flex items-center gap-1 text-success font-medium">
+        <div className="flex items-center gap-1.5 text-success font-medium">
           <Percent className="h-3.5 w-3.5" />
           <span>{course.commission_value}% Commission</span>
         </div>
       );
     } else {
       return (
-        <div className="flex items-center gap-1 text-success font-medium">
+        <div className="flex items-center gap-1.5 text-success font-medium">
           <IndianRupee className="h-3.5 w-3.5" />
           <span>{formatCurrency(course.commission_value)} Commission</span>
         </div>
@@ -200,7 +201,7 @@ export default function ProductsPage() {
       <div className="space-y-6 animate-fade-in">
         {/* Stats */}
         <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-          <div className="bg-card rounded-xl border border-border p-5">
+          <div className="bg-card rounded-xl border border-border p-5 hover:shadow-md transition-shadow">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
                 <Package className="h-5 w-5 text-primary" />
@@ -211,7 +212,7 @@ export default function ProductsPage() {
               </div>
             </div>
           </div>
-          <div className="bg-card rounded-xl border border-border p-5">
+          <div className="bg-card rounded-xl border border-border p-5 hover:shadow-md transition-shadow">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-lg bg-success/10 flex items-center justify-center">
                 <Package className="h-5 w-5 text-success" />
@@ -222,7 +223,7 @@ export default function ProductsPage() {
               </div>
             </div>
           </div>
-          <div className="bg-card rounded-xl border border-border p-5 col-span-2 lg:col-span-1">
+          <div className="bg-card rounded-xl border border-border p-5 col-span-2 lg:col-span-1 hover:shadow-md transition-shadow">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-lg bg-info/10 flex items-center justify-center">
                 <Percent className="h-5 w-5 text-info" />
@@ -271,41 +272,58 @@ export default function ProductsPage() {
 
         {/* Empty State */}
         {!isLoading && filteredCourses.length === 0 && (
-          <div className="text-center py-12">
-            <Package className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+          <div className="text-center py-16">
+            <div className="w-20 h-20 rounded-full bg-muted/50 flex items-center justify-center mx-auto mb-4">
+              <Package className="h-10 w-10 text-muted-foreground/50" />
+            </div>
             <h3 className="text-lg font-medium">No products found</h3>
-            <p className="text-muted-foreground">Try adjusting your search or filter criteria</p>
+            <p className="text-muted-foreground mt-1">Try adjusting your search or filter criteria</p>
           </div>
         )}
 
         {/* Products by Category */}
         {!isLoading && Object.entries(coursesByCategory).map(([categoryName, categoryCourses]) => (
           <div key={categoryName} className="space-y-4">
-            <div className="flex items-center gap-2">
-              <h2 className="text-lg font-semibold">{categoryName}</h2>
-              <Badge variant="secondary">{categoryCourses.length}</Badge>
+            {/* Category Header with gradient accent */}
+            <div className="flex items-center gap-3">
+              <div className="relative">
+                <h2 className="text-lg font-semibold">{categoryName}</h2>
+                <div className="absolute -bottom-1 left-0 h-0.5 w-12 bg-gradient-to-r from-primary to-primary/30 rounded-full" />
+              </div>
+              <Badge variant="secondary" className="font-medium">
+                {categoryCourses.length}
+              </Badge>
             </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-              {categoryCourses.map((course) => {
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+              {categoryCourses.map((course, index) => {
                 const commissionAmount = calculateCommissionAmount(course);
                 
                 return (
-                  <Card key={course.id} className="overflow-hidden hover:shadow-lg transition-shadow">
+                  <Card 
+                    key={course.id} 
+                    className="group overflow-hidden flex flex-col hover:shadow-xl transition-all duration-300 hover:scale-[1.02] hover:border-primary/30"
+                    style={{ animationDelay: `${index * 50}ms` }}
+                  >
                     {/* Square Product Image with Tags */}
-                    <div className="relative aspect-square bg-muted">
+                    <div className="relative aspect-square bg-muted overflow-hidden">
                       {course.thumbnail_url ? (
                         <img 
                           src={course.thumbnail_url} 
                           alt={course.name}
-                          className="w-full h-full object-cover"
+                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                         />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center">
-                          <Package className="h-16 w-16 text-muted-foreground/30" />
+                        <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-muted to-muted/50">
+                          <Package className="h-16 w-16 text-muted-foreground/20" />
+                          <span className="text-xs text-muted-foreground/40">No Image</span>
                         </div>
                       )}
-                      {/* Tags overlay on image */}
+                      
+                      {/* Gradient overlay on hover */}
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                      
+                      {/* Tags overlay on image with glassmorphism */}
                       {course.tags.length > 0 && (
                         <div className="absolute top-2 left-2 flex flex-wrap gap-1.5 max-w-[calc(100%-16px)]">
                           {course.tags.map((tag) => (
@@ -316,90 +334,112 @@ export default function ProductsPage() {
                               badgeTextColor={tag.badge_text_color || undefined}
                               discountPercentage={tag.discount_percentage}
                               size="sm"
+                              className="shadow-lg backdrop-blur-sm"
                             />
                           ))}
                         </div>
                       )}
+                      
+                      {/* Commission badge on image */}
+                      {commissionAmount && (
+                        <div className="absolute bottom-2 right-2">
+                          <div className="flex items-center gap-1 bg-success/90 backdrop-blur-sm text-white text-xs font-semibold px-2 py-1 rounded-full shadow-lg">
+                            <Sparkles className="h-3 w-3" />
+                            Earn {formatCurrency(commissionAmount)}
+                          </div>
+                        </div>
+                      )}
                     </div>
                     
-                    <CardHeader className="pb-2 pt-3">
-                      <CardTitle className="text-base line-clamp-2">{course.name}</CardTitle>
-                      {course.description && (
-                        <p className="text-sm text-muted-foreground line-clamp-2 mt-1">
-                          {course.description}
-                        </p>
-                      )}
-                    </CardHeader>
-                    <CardContent className="pt-0 pb-4">
-                      <div className="space-y-3">
-                        {/* Price */}
-                        <div className="flex items-center justify-between">
-                          <span className="text-sm text-muted-foreground">Price</span>
-                          <div className="text-right">
-                            {course.sale_price ? (
-                              <div className="flex items-center gap-2">
-                                <span className="text-sm text-muted-foreground line-through">
-                                  {formatCurrency(course.price)}
-                                </span>
-                                <span className="font-semibold text-foreground">
-                                  {formatCurrency(course.sale_price)}
-                                </span>
+                    {/* Card Content - Flex column for proper alignment */}
+                    <div className="flex flex-col flex-1">
+                      <CardHeader className="pb-2 pt-4">
+                        <CardTitle className="text-base font-semibold line-clamp-2 group-hover:text-primary transition-colors">
+                          {course.name}
+                        </CardTitle>
+                        {course.description && (
+                          <p className="text-sm text-muted-foreground line-clamp-2 mt-1.5">
+                            {course.description}
+                          </p>
+                        )}
+                      </CardHeader>
+                      
+                      <CardContent className="pt-0 pb-4 flex flex-col flex-1">
+                        <div className="space-y-3">
+                          {/* Price with improved styling */}
+                          <div className="flex items-center justify-between py-2 px-3 rounded-lg bg-muted/50">
+                            <span className="text-sm text-muted-foreground">Price</span>
+                            <div className="text-right">
+                              {course.sale_price ? (
+                                <div className="flex items-center gap-2">
+                                  <span className="text-sm text-muted-foreground line-through">
+                                    {formatCurrency(course.price)}
+                                  </span>
+                                  <span className="font-bold text-lg text-foreground">
+                                    {formatCurrency(course.sale_price)}
+                                  </span>
+                                </div>
+                              ) : (
+                                <span className="font-bold text-lg">{formatCurrency(course.price)}</span>
+                              )}
+                            </div>
+                          </div>
+                          
+                          {/* Commission Toggle with improved styling */}
+                          <div className="border-t border-border pt-3">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="w-full justify-between text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                              onClick={() => toggleCommissionVisibility(course.id)}
+                            >
+                              <span className="text-sm font-medium">Commission Details</span>
+                              {visibleCommissions.has(course.id) ? (
+                                <EyeOff className="h-4 w-4" />
+                              ) : (
+                                <Eye className="h-4 w-4" />
+                              )}
+                            </Button>
+                            
+                            {visibleCommissions.has(course.id) && (
+                              <div className="mt-3 p-3 rounded-lg bg-success/5 border border-success/20 space-y-2 animate-fade-in">
+                                {course.commission_value ? (
+                                  <>
+                                    {getCommissionDisplay(course)}
+                                    {commissionAmount && (
+                                      <div className="flex items-center justify-between text-sm pt-1">
+                                        <span className="text-muted-foreground">You earn per sale</span>
+                                        <span className="font-bold text-success text-base">
+                                          {formatCurrency(commissionAmount)}
+                                        </span>
+                                      </div>
+                                    )}
+                                  </>
+                                ) : (
+                                  <p className="text-sm text-muted-foreground italic">
+                                    Commission not set
+                                  </p>
+                                )}
                               </div>
-                            ) : (
-                              <span className="font-semibold">{formatCurrency(course.price)}</span>
                             )}
                           </div>
                         </div>
-                        
-                        {/* Commission Toggle */}
-                        <div className="pt-3 border-t border-border">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="w-full justify-between text-muted-foreground hover:text-foreground"
-                            onClick={() => toggleCommissionVisibility(course.id)}
-                          >
-                            <span className="text-sm">Commission Details</span>
-                            {visibleCommissions.has(course.id) ? (
-                              <EyeOff className="h-4 w-4" />
-                            ) : (
-                              <Eye className="h-4 w-4" />
-                            )}
-                          </Button>
-                          
-                          {visibleCommissions.has(course.id) && (
-                            <div className="mt-3 p-3 rounded-lg bg-muted/50 space-y-2">
-                              {course.commission_value ? (
-                                <>
-                                  {getCommissionDisplay(course)}
-                                  {commissionAmount && (
-                                    <div className="flex items-center justify-between text-sm">
-                                      <span className="text-muted-foreground">You earn per sale</span>
-                                      <span className="font-bold text-success">
-                                        {formatCurrency(commissionAmount)}
-                                      </span>
-                                    </div>
-                                  )}
-                                </>
-                              ) : (
-                                <p className="text-sm text-muted-foreground italic">
-                                  Commission not set
-                                </p>
-                              )}
-                            </div>
-                          )}
-                        </div>
 
-                        {/* Sell Button */}
+                        {/* Spacer to push button to bottom */}
+                        <div className="flex-grow min-h-3" />
+
+                        {/* Sell Button - Always at bottom */}
                         <Button 
-                          className="w-full mt-3" 
+                          className="w-full mt-4 group/btn relative overflow-hidden" 
                           onClick={() => openSellDialog(course)}
                         >
-                          <ShoppingCart className="h-4 w-4 mr-2" />
-                          Sell This Product
+                          <span className="relative z-10 flex items-center justify-center gap-2">
+                            <ShoppingCart className="h-4 w-4 transition-transform group-hover/btn:scale-110" />
+                            Sell This Product
+                          </span>
                         </Button>
-                      </div>
-                    </CardContent>
+                      </CardContent>
+                    </div>
                   </Card>
                 );
               })}
