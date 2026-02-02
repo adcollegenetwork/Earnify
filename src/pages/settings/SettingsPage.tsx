@@ -170,11 +170,39 @@ function AppearanceTab() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     return localStorage.getItem("sidebar-collapsed") === "true";
   });
+  const [fontSize, setFontSize] = useState(() => {
+    return localStorage.getItem("app-font-size") || "medium";
+  });
+  const [density, setDensity] = useState(() => {
+    return localStorage.getItem("app-density") || "comfortable";
+  });
 
   const handleSidebarChange = (collapsed: boolean) => {
     setSidebarCollapsed(collapsed);
     localStorage.setItem("sidebar-collapsed", String(collapsed));
   };
+
+  const handleFontSizeChange = (size: string) => {
+    setFontSize(size);
+    localStorage.setItem("app-font-size", size);
+    document.documentElement.setAttribute("data-font-size", size);
+  };
+
+  const handleDensityChange = (value: string) => {
+    setDensity(value);
+    localStorage.setItem("app-density", value);
+    document.documentElement.setAttribute("data-density", value);
+  };
+
+  // Apply saved preferences on mount
+  useEffect(() => {
+    if (fontSize) {
+      document.documentElement.setAttribute("data-font-size", fontSize);
+    }
+    if (density) {
+      document.documentElement.setAttribute("data-density", density);
+    }
+  }, []);
 
   return (
     <TabsContent value="appearance">
@@ -219,6 +247,90 @@ function AppearanceTab() {
               >
                 <Monitor className="h-5 w-5" />
                 <span>System</span>
+              </Button>
+            </div>
+          </div>
+
+          <Separator />
+
+          {/* Font Size */}
+          <div className="space-y-3">
+            <Label className="text-base">Font Size</Label>
+            <p className="text-sm text-muted-foreground">
+              Adjust the text size throughout the application
+            </p>
+            <div className="grid grid-cols-3 gap-3">
+              <Button
+                variant={fontSize === "small" ? "default" : "outline"}
+                className="flex flex-col gap-2 h-auto py-4"
+                onClick={() => handleFontSizeChange("small")}
+              >
+                <span className="text-xs font-medium">Aa</span>
+                <span>Small</span>
+              </Button>
+              <Button
+                variant={fontSize === "medium" ? "default" : "outline"}
+                className="flex flex-col gap-2 h-auto py-4"
+                onClick={() => handleFontSizeChange("medium")}
+              >
+                <span className="text-sm font-medium">Aa</span>
+                <span>Medium</span>
+              </Button>
+              <Button
+                variant={fontSize === "large" ? "default" : "outline"}
+                className="flex flex-col gap-2 h-auto py-4"
+                onClick={() => handleFontSizeChange("large")}
+              >
+                <span className="text-base font-medium">Aa</span>
+                <span>Large</span>
+              </Button>
+            </div>
+          </div>
+
+          <Separator />
+
+          {/* Density Settings */}
+          <div className="space-y-3">
+            <Label className="text-base">Content Density</Label>
+            <p className="text-sm text-muted-foreground">
+              Control spacing and padding in the interface
+            </p>
+            <div className="grid grid-cols-3 gap-3">
+              <Button
+                variant={density === "compact" ? "default" : "outline"}
+                className="flex flex-col gap-2 h-auto py-4"
+                onClick={() => handleDensityChange("compact")}
+              >
+                <div className="flex flex-col gap-0.5">
+                  <div className="w-6 h-1 bg-current rounded" />
+                  <div className="w-6 h-1 bg-current rounded" />
+                  <div className="w-6 h-1 bg-current rounded" />
+                </div>
+                <span>Compact</span>
+              </Button>
+              <Button
+                variant={density === "comfortable" ? "default" : "outline"}
+                className="flex flex-col gap-2 h-auto py-4"
+                onClick={() => handleDensityChange("comfortable")}
+              >
+                <div className="flex flex-col gap-1">
+                  <div className="w-6 h-1 bg-current rounded" />
+                  <div className="w-6 h-1 bg-current rounded" />
+                  <div className="w-6 h-1 bg-current rounded" />
+                </div>
+                <span>Comfortable</span>
+              </Button>
+              <Button
+                variant={density === "spacious" ? "default" : "outline"}
+                className="flex flex-col gap-2 h-auto py-4"
+                onClick={() => handleDensityChange("spacious")}
+              >
+                <div className="flex flex-col gap-1.5">
+                  <div className="w-6 h-1 bg-current rounded" />
+                  <div className="w-6 h-1 bg-current rounded" />
+                  <div className="w-6 h-1 bg-current rounded" />
+                </div>
+                <span>Spacious</span>
               </Button>
             </div>
           </div>
