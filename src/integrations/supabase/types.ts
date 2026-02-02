@@ -855,6 +855,7 @@ export type Database = {
           pincode: string | null
           profile_photo_url: string | null
           referral_code: string
+          referred_by_code: string | null
           region: string | null
           sales_count: number | null
           state: string | null
@@ -884,6 +885,7 @@ export type Database = {
           pincode?: string | null
           profile_photo_url?: string | null
           referral_code: string
+          referred_by_code?: string | null
           region?: string | null
           sales_count?: number | null
           state?: string | null
@@ -913,6 +915,7 @@ export type Database = {
           pincode?: string | null
           profile_photo_url?: string | null
           referral_code?: string
+          referred_by_code?: string | null
           region?: string | null
           sales_count?: number | null
           state?: string | null

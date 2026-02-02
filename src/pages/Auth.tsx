@@ -153,8 +153,14 @@ export default function Auth() {
     }
 
     setIsLoading(true);
-    const { error } = await signUp(validation.data.email, validation.data.password, validation.data.fullName);
+    // Pass referral code to signup (will be stored in user metadata and then in reseller_details by trigger)
+    const { error } = await signUp(validation.data.email, validation.data.password, validation.data.fullName, referralCode || undefined);
     setIsLoading(false);
+    
+    // Clear referral code from session storage after successful signup
+    if (!error) {
+      sessionStorage.removeItem("referralCode");
+    }
 
     if (error) {
       if (error.message.includes("already registered")) {
