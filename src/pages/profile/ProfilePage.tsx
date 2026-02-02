@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { AppLayout } from "@/components/layout/AppLayout";
@@ -9,6 +9,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { KYCDocumentUpload } from "@/components/profile/KYCDocumentUpload";
 import { AvatarUpload } from "@/components/profile/AvatarUpload";
 import {
@@ -16,9 +23,19 @@ import {
   Save,
   Shield,
   Calendar,
+  MapPin,
 } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
+
+const INDIAN_STATES = [
+  "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh",
+  "Delhi", "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jharkhand",
+  "Karnataka", "Kerala", "Madhya Pradesh", "Maharashtra", "Manipur",
+  "Meghalaya", "Mizoram", "Nagaland", "Odisha", "Punjab", "Rajasthan",
+  "Sikkim", "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh",
+  "Uttarakhand", "West Bengal"
+];
 
 export default function ProfilePage() {
   const { user, profile, role, isReseller } = useAuth();
@@ -27,7 +44,27 @@ export default function ProfilePage() {
     full_name: "",
     phone: "",
   });
+  const [addressData, setAddressData] = useState({
+    state: "",
+    pincode: "",
+  });
   const [hasChanges, setHasChanges] = useState(false);
+
+  // Fetch reseller details for address
+  const { data: resellerDetails } = useQuery({
+    queryKey: ["reseller-details-profile", user?.id],
+    queryFn: async () => {
+      if (!user?.id || !isReseller) return null;
+      const { data, error } = await supabase
+        .from("reseller_details")
+        .select("state, pincode")
+        .eq("user_id", user.id)
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!user?.id && isReseller,
+  });
 
   useEffect(() => {
     if (profile) {
@@ -38,16 +75,39 @@ export default function ProfilePage() {
     }
   }, [profile]);
 
+  useEffect(() => {
+    if (resellerDetails) {
+      setAddressData({
+        state: resellerDetails.state || "",
+        pincode: resellerDetails.pincode || "",
+      });
+    }
+  }, [resellerDetails]);
+
   const updateMutation = useMutation({
     mutationFn: async (data: typeof formData) => {
-      const { error } = await supabase
+      // Update profile
+      const { error: profileError } = await supabase
         .from("profiles")
         .update(data)
         .eq("user_id", user?.id);
-      if (error) throw error;
+      if (profileError) throw profileError;
+      
+      // Update reseller address if reseller
+      if (isReseller && user?.id) {
+        const { error: resellerError } = await supabase
+          .from("reseller_details")
+          .update({ 
+            state: addressData.state, 
+            pincode: addressData.pincode 
+          })
+          .eq("user_id", user.id);
+        if (resellerError) throw resellerError;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["profile"] });
+      queryClient.invalidateQueries({ queryKey: ["reseller-details-profile"] });
       toast.success("Profile updated successfully");
       setHasChanges(false);
     },
@@ -61,17 +121,21 @@ export default function ProfilePage() {
     setHasChanges(true);
   };
 
+  const handleAddressChange = (field: string, value: string) => {
+    setAddressData((prev) => ({ ...prev, [field]: value }));
+    setHasChanges(true);
+  };
+
   const handleSave = () => {
     updateMutation.mutate(formData);
   };
 
-
   const getRoleBadge = () => {
     switch (role) {
-      case "super_admin": return { label: "Super Admin", color: "bg-red-500/10 text-red-600 border-red-500/20" };
-      case "finance": return { label: "Finance", color: "bg-green-500/10 text-green-600 border-green-500/20" };
-      case "support": return { label: "Support", color: "bg-purple-500/10 text-purple-600 border-purple-500/20" };
-      default: return { label: "Reseller", color: "bg-orange-500/10 text-orange-600 border-orange-500/20" };
+      case "super_admin": return { label: "Super Admin", color: "bg-destructive/10 text-destructive border-destructive/20" };
+      case "finance": return { label: "Finance", color: "bg-success/10 text-success border-success/20" };
+      case "support": return { label: "Support", color: "bg-info/10 text-info border-info/20" };
+      default: return { label: "Reseller", color: "bg-warning/10 text-warning border-warning/20" };
     }
   };
 
@@ -159,6 +223,51 @@ export default function ProfilePage() {
               </div>
             </div>
 
+            {/* Address Fields - Only for Resellers */}
+            {isReseller && (
+              <>
+                <Separator />
+                <div>
+                  <h4 className="flex items-center gap-2 font-medium mb-4">
+                    <MapPin className="h-4 w-4" />
+                    Address Information
+                  </h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-2">
+                      <Label htmlFor="state">State</Label>
+                      <Select
+                        value={addressData.state}
+                        onValueChange={(value) => handleAddressChange("state", value)}
+                      >
+                        <SelectTrigger id="state">
+                          <SelectValue placeholder="Select your state" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {INDIAN_STATES.map((state) => (
+                            <SelectItem key={state} value={state}>
+                              {state}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="pincode">Pincode</Label>
+                      <Input
+                        id="pincode"
+                        type="text"
+                        value={addressData.pincode}
+                        onChange={(e) => handleAddressChange("pincode", e.target.value)}
+                        placeholder="Enter 6-digit pincode"
+                        maxLength={6}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
+
             <Separator />
 
             <div className="flex justify-end">
@@ -185,7 +294,7 @@ export default function ProfilePage() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="p-4 rounded-lg bg-muted/50">
                 <p className="text-sm text-muted-foreground">Account Status</p>
-                <p className="text-lg font-semibold text-green-600">Active</p>
+                <p className="text-lg font-semibold text-success">Active</p>
               </div>
               <div className="p-4 rounded-lg bg-muted/50">
                 <p className="text-sm text-muted-foreground">KYC Status</p>

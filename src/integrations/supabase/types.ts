@@ -541,9 +541,15 @@ export type Database = {
           body: string
           channel: string
           created_at: string
+          display_end: string | null
+          display_start: string | null
           id: string
+          image_url: string | null
           is_active: boolean | null
           name: string
+          notification_type: string | null
+          popup_duration: number | null
+          show_effects: boolean | null
           subject: string | null
           updated_at: string
           variables: Json | null
@@ -552,9 +558,15 @@ export type Database = {
           body: string
           channel?: string
           created_at?: string
+          display_end?: string | null
+          display_start?: string | null
           id?: string
+          image_url?: string | null
           is_active?: boolean | null
           name: string
+          notification_type?: string | null
+          popup_duration?: number | null
+          show_effects?: boolean | null
           subject?: string | null
           updated_at?: string
           variables?: Json | null
@@ -563,9 +575,15 @@ export type Database = {
           body?: string
           channel?: string
           created_at?: string
+          display_end?: string | null
+          display_start?: string | null
           id?: string
+          image_url?: string | null
           is_active?: boolean | null
           name?: string
+          notification_type?: string | null
+          popup_duration?: number | null
+          show_effects?: boolean | null
           subject?: string | null
           updated_at?: string
           variables?: Json | null
@@ -697,6 +715,38 @@ export type Database = {
         }
         Relationships: []
       }
+      popup_dismissals: {
+        Row: {
+          created_at: string | null
+          dismissed_on: string
+          id: string
+          template_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          dismissed_on?: string
+          id?: string
+          template_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          dismissed_on?: string
+          id?: string
+          template_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "popup_dismissals_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "notification_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       product_tags: {
         Row: {
           badge_color: string
@@ -791,9 +841,11 @@ export type Database = {
           pan_document_url: string | null
           pan_number: string | null
           pan_verified: boolean | null
+          pincode: string | null
           referral_code: string
           region: string | null
           sales_count: number | null
+          state: string | null
           total_earnings: number | null
           total_sales: number | null
           user_id: string
@@ -815,9 +867,11 @@ export type Database = {
           pan_document_url?: string | null
           pan_number?: string | null
           pan_verified?: boolean | null
+          pincode?: string | null
           referral_code: string
           region?: string | null
           sales_count?: number | null
+          state?: string | null
           total_earnings?: number | null
           total_sales?: number | null
           user_id: string
@@ -839,9 +893,11 @@ export type Database = {
           pan_document_url?: string | null
           pan_number?: string | null
           pan_verified?: boolean | null
+          pincode?: string | null
           referral_code?: string
           region?: string | null
           sales_count?: number | null
+          state?: string | null
           total_earnings?: number | null
           total_sales?: number | null
           user_id?: string

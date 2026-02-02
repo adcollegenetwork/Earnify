@@ -7,6 +7,7 @@ import { AuthProvider, useAuth } from "@/lib/auth";
 import { ImpersonationBanner } from "@/components/layout/ImpersonationBanner";
 import { OnboardingWizard } from "@/components/onboarding/OnboardingWizard";
 import { KYCApprovalCelebration } from "@/components/kyc/KYCApprovalCelebration";
+import { PromoPopup } from "@/components/popups/PromoPopup";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
 import ResellersList from "./pages/users/ResellersList";
@@ -20,6 +21,7 @@ import PayoutsList from "./pages/payouts/PayoutsList";
 import TransactionsList from "./pages/payouts/TransactionsList";
 import ReportsPage from "./pages/reports/ReportsPage";
 import TagsManagementPage from "./pages/settings/TagsManagementPage";
+import SalesGeographyPage from "./pages/analytics/SalesGeographyPage";
 
 import NotificationsPage from "./pages/notifications/NotificationsPage";
 import SettingsPage from "./pages/settings/SettingsPage";
@@ -76,7 +78,7 @@ function AppRoutes() {
       <Route path="/payouts" element={<ProtectedRoute><PayoutsList /></ProtectedRoute>} />
       <Route path="/transactions" element={<ProtectedRoute><TransactionsList /></ProtectedRoute>} />
       <Route path="/reports" element={<ProtectedRoute><ReportsPage /></ProtectedRoute>} />
-      
+      <Route path="/analytics/geography" element={<ProtectedRoute><SalesGeographyPage /></ProtectedRoute>} />
       <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
       <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
       <Route path="/audit-logs" element={<ProtectedRoute><AuditLogsPage /></ProtectedRoute>} />
@@ -99,6 +101,7 @@ const App = () => (
           <ImpersonationBanner />
           <OnboardingWizard />
           <KYCApprovalCelebration />
+          <PromoPopup />
           <AppRoutes />
         </AuthProvider>
       </BrowserRouter>

@@ -66,6 +66,7 @@ import { toast } from "sonner";
 import { format, differenceInDays } from "date-fns";
 import { logAuditEvent } from "@/hooks/useAuditLog";
 import { ValidityManageDialog } from "@/components/resellers/ValidityManageDialog";
+import { ResellerDetailDialog } from "@/components/resellers/ResellerDetailDialog";
 
 interface ResellerData {
   id: string;
@@ -79,6 +80,8 @@ interface ResellerData {
   created_at: string;
   referral_code: string;
   region: string | null;
+  state: string | null;
+  pincode: string | null;
   wallet_balance: number;
   total_earnings: number;
   sales_count: number;
@@ -96,6 +99,7 @@ export default function ResellersList() {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [isBulkLoading, setIsBulkLoading] = useState(false);
   const [validityDialogReseller, setValidityDialogReseller] = useState<ResellerData | null>(null);
+  const [detailDialogReseller, setDetailDialogReseller] = useState<ResellerData | null>(null);
   const [resellerForm, setResellerForm] = useState({
     full_name: "",
     email: "",
@@ -155,6 +159,8 @@ export default function ResellersList() {
           created_at: p.created_at,
           referral_code: details.referral_code || "",
           region: details.region,
+          state: details.state || null,
+          pincode: details.pincode || null,
           wallet_balance: Number(details.wallet_balance) || 0,
           total_earnings: Number(details.total_earnings) || 0,
           sales_count: details.sales_count || 0,
@@ -747,7 +753,9 @@ export default function ResellersList() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="w-48">
-                            <DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => setDetailDialogReseller(reseller)}
+                            >
                               <Eye className="h-4 w-4 mr-2" />
                               View Details
                             </DropdownMenuItem>
@@ -805,6 +813,13 @@ export default function ResellersList() {
           reseller={validityDialogReseller}
         />
       )}
+
+      {/* Reseller Detail Dialog with KYC */}
+      <ResellerDetailDialog
+        reseller={detailDialogReseller}
+        open={!!detailDialogReseller}
+        onOpenChange={(open) => !open && setDetailDialogReseller(null)}
+      />
     </AppLayout>
   );
 }

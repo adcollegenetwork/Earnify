@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Trophy, Medal, Award, TrendingUp, Crown } from "lucide-react";
@@ -9,6 +9,7 @@ import { Trophy, Medal, Award, TrendingUp, Crown } from "lucide-react";
 interface LeaderboardEntry {
   id: string;
   name: string;
+  avatarUrl: string | null;
   salesCount: number;
   totalSales: number;
   rank: number;
@@ -28,22 +29,23 @@ export function ResellerLeaderboard() {
       if (error) throw error;
       if (!resellerDetails || resellerDetails.length === 0) return [];
 
-      // Get profile names
+      // Get profile names and avatars
       const userIds = resellerDetails.map((r) => r.user_id);
       const { data: profiles } = await supabase
         .from("profiles")
-        .select("user_id, full_name")
+        .select("user_id, full_name, avatar_url")
         .in("user_id", userIds);
 
-      const profileMap: Record<string, string> = {};
+      const profileMap: Record<string, { name: string; avatar: string | null }> = {};
       profiles?.forEach((p) => {
-        profileMap[p.user_id] = p.full_name;
+        profileMap[p.user_id] = { name: p.full_name, avatar: p.avatar_url };
       });
 
       // Map to LeaderboardEntry
       const result: LeaderboardEntry[] = resellerDetails.map((r, index) => ({
         id: r.user_id,
-        name: profileMap[r.user_id] || "Unknown",
+        name: profileMap[r.user_id]?.name || "Unknown",
+        avatarUrl: profileMap[r.user_id]?.avatar || null,
         salesCount: r.sales_count || 0,
         totalSales: Number(r.total_sales) || 0,
         rank: index + 1,
@@ -189,6 +191,7 @@ export function ResellerLeaderboard() {
 
             {/* Avatar */}
             <Avatar className={`h-10 w-10 ${getAvatarGradient(entry.rank)}`}>
+              <AvatarImage src={entry.avatarUrl || ""} alt={entry.name} />
               <AvatarFallback className={getAvatarGradient(entry.rank)}>
                 {entry.name
                   .split(" ")
