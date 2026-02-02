@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { AppLayout } from "@/components/layout/AppLayout";
@@ -9,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Select,
   SelectContent,
@@ -25,6 +27,7 @@ import {
   Shield,
   Calendar,
   MapPin,
+  Link2,
 } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
@@ -41,6 +44,9 @@ const INDIAN_STATES = [
 export default function ProfilePage() {
   const { user, profile, role, isReseller } = useAuth();
   const queryClient = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const currentTab = searchParams.get("tab") || "profile";
+  
   const [formData, setFormData] = useState({
     full_name: "",
     phone: "",
@@ -50,6 +56,10 @@ export default function ProfilePage() {
     pincode: "",
   });
   const [hasChanges, setHasChanges] = useState(false);
+
+  const handleTabChange = (value: string) => {
+    setSearchParams({ tab: value });
+  };
 
   // Fetch reseller details for address
   const { data: resellerDetails } = useQuery({
@@ -175,149 +185,182 @@ export default function ProfilePage() {
           </CardContent>
         </Card>
 
-        {/* Personal Information */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <User className="h-5 w-5" />
-              Personal Information
-            </CardTitle>
-            <CardDescription>
-              Update your personal details here
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <Label htmlFor="full_name">Full Name</Label>
-                <Input
-                  id="full_name"
-                  value={formData.full_name}
-                  onChange={(e) => handleChange("full_name", e.target.value)}
-                  placeholder="Your full name"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="email">Email Address</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  value={profile?.email || ""}
-                  disabled
-                  className="bg-muted"
-                />
-                <p className="text-xs text-muted-foreground">
-                  Email cannot be changed
-                </p>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="phone">Phone Number</Label>
-                <Input
-                  id="phone"
-                  type="tel"
-                  value={formData.phone}
-                  onChange={(e) => handleChange("phone", e.target.value)}
-                  placeholder="+91 9876543210"
-                />
-              </div>
-            </div>
-
-            {/* Address Fields - Only for Resellers */}
+        {/* Tabs for Profile sections */}
+        <Tabs value={currentTab} onValueChange={handleTabChange}>
+          <TabsList className="grid w-full grid-cols-2 lg:grid-cols-3">
+            <TabsTrigger value="profile" className="flex items-center gap-2">
+              <User className="h-4 w-4" />
+              Profile
+            </TabsTrigger>
             {isReseller && (
-              <>
-                <Separator />
-                <div>
-                  <h4 className="flex items-center gap-2 font-medium mb-4">
-                    <MapPin className="h-4 w-4" />
-                    Address Information
-                  </h4>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="space-y-2">
-                      <Label htmlFor="state">State</Label>
-                      <Select
-                        value={addressData.state}
-                        onValueChange={(value) => handleAddressChange("state", value)}
-                      >
-                        <SelectTrigger id="state">
-                          <SelectValue placeholder="Select your state" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {INDIAN_STATES.map((state) => (
-                            <SelectItem key={state} value={state}>
-                              {state}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
+              <TabsTrigger value="referrals" className="flex items-center gap-2">
+                <Link2 className="h-4 w-4" />
+                My Referrals
+              </TabsTrigger>
+            )}
+            {isReseller && (
+              <TabsTrigger value="kyc" className="flex items-center gap-2">
+                <Shield className="h-4 w-4" />
+                KYC Documents
+              </TabsTrigger>
+            )}
+          </TabsList>
 
-                    <div className="space-y-2">
-                      <Label htmlFor="pincode">Pincode</Label>
-                      <Input
-                        id="pincode"
-                        type="text"
-                        value={addressData.pincode}
-                        onChange={(e) => handleAddressChange("pincode", e.target.value)}
-                        placeholder="Enter 6-digit pincode"
-                        maxLength={6}
-                      />
-                    </div>
+          {/* Profile Tab */}
+          <TabsContent value="profile" className="space-y-6 mt-6">
+            {/* Personal Information */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <User className="h-5 w-5" />
+                  Personal Information
+                </CardTitle>
+                <CardDescription>
+                  Update your personal details here
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <Label htmlFor="full_name">Full Name</Label>
+                    <Input
+                      id="full_name"
+                      value={formData.full_name}
+                      onChange={(e) => handleChange("full_name", e.target.value)}
+                      placeholder="Your full name"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="email">Email Address</Label>
+                    <Input
+                      id="email"
+                      type="email"
+                      value={profile?.email || ""}
+                      disabled
+                      className="bg-muted"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Email cannot be changed
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="phone">Phone Number</Label>
+                    <Input
+                      id="phone"
+                      type="tel"
+                      value={formData.phone}
+                      onChange={(e) => handleChange("phone", e.target.value)}
+                      placeholder="+91 9876543210"
+                    />
                   </div>
                 </div>
-              </>
-            )}
 
-            <Separator />
+                {/* Address Fields - Only for Resellers */}
+                {isReseller && (
+                  <>
+                    <Separator />
+                    <div>
+                      <h4 className="flex items-center gap-2 font-medium mb-4">
+                        <MapPin className="h-4 w-4" />
+                        Address Information
+                      </h4>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="space-y-2">
+                          <Label htmlFor="state">State</Label>
+                          <Select
+                            value={addressData.state}
+                            onValueChange={(value) => handleAddressChange("state", value)}
+                          >
+                            <SelectTrigger id="state">
+                              <SelectValue placeholder="Select your state" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {INDIAN_STATES.map((state) => (
+                                <SelectItem key={state} value={state}>
+                                  {state}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
 
-            <div className="flex justify-end">
-              <Button
-                onClick={handleSave}
-                disabled={!hasChanges || updateMutation.isPending}
-              >
-                <Save className="h-4 w-4 mr-2" />
-                {updateMutation.isPending ? "Saving..." : "Save Changes"}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+                        <div className="space-y-2">
+                          <Label htmlFor="pincode">Pincode</Label>
+                          <Input
+                            id="pincode"
+                            type="text"
+                            value={addressData.pincode}
+                            onChange={(e) => handleAddressChange("pincode", e.target.value)}
+                            placeholder="Enter 6-digit pincode"
+                            maxLength={6}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                )}
 
-        {/* Account Status */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Shield className="h-5 w-5" />
-              Account Status
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="p-4 rounded-lg bg-muted/50">
-                <p className="text-sm text-muted-foreground">Account Status</p>
-                <p className="text-lg font-semibold text-success">Active</p>
-              </div>
-              <div className="p-4 rounded-lg bg-muted/50">
-                <p className="text-sm text-muted-foreground">KYC Status</p>
-                <p className="text-lg font-semibold capitalize">
-                  {profile?.kyc_status || "Pending"}
-                </p>
-              </div>
-              <div className="p-4 rounded-lg bg-muted/50">
-                <p className="text-sm text-muted-foreground">Member Since</p>
-                <p className="text-lg font-semibold">
-                  {profile?.created_at ? format(new Date(profile.created_at), "dd MMM yyyy") : "-"}
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+                <Separator />
 
-        {/* KYC Document Upload - Only for Resellers */}
-        {isReseller && <KYCDocumentUpload />}
+                <div className="flex justify-end">
+                  <Button
+                    onClick={handleSave}
+                    disabled={!hasChanges || updateMutation.isPending}
+                  >
+                    <Save className="h-4 w-4 mr-2" />
+                    {updateMutation.isPending ? "Saving..." : "Save Changes"}
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
 
-        {/* My Referrals Section - Only for Resellers */}
-        {isReseller && <MyReferrals />}
+            {/* Account Status */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Shield className="h-5 w-5" />
+                  Account Status
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="p-4 rounded-lg bg-muted/50">
+                    <p className="text-sm text-muted-foreground">Account Status</p>
+                    <p className="text-lg font-semibold text-success">Active</p>
+                  </div>
+                  <div className="p-4 rounded-lg bg-muted/50">
+                    <p className="text-sm text-muted-foreground">KYC Status</p>
+                    <p className="text-lg font-semibold capitalize">
+                      {profile?.kyc_status || "Pending"}
+                    </p>
+                  </div>
+                  <div className="p-4 rounded-lg bg-muted/50">
+                    <p className="text-sm text-muted-foreground">Member Since</p>
+                    <p className="text-lg font-semibold">
+                      {profile?.created_at ? format(new Date(profile.created_at), "dd MMM yyyy") : "-"}
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Referrals Tab - Only for Resellers */}
+          {isReseller && (
+            <TabsContent value="referrals" className="mt-6">
+              <MyReferrals />
+            </TabsContent>
+          )}
+
+          {/* KYC Tab - Only for Resellers */}
+          {isReseller && (
+            <TabsContent value="kyc" className="mt-6">
+              <KYCDocumentUpload />
+            </TabsContent>
+          )}
+        </Tabs>
       </div>
     </AppLayout>
   );

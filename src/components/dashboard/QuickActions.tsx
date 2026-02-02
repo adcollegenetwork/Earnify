@@ -10,7 +10,8 @@ import {
   Package, 
   Users,
   BarChart3,
-  Settings
+  Settings,
+  Link2
 } from "lucide-react";
 
 interface QuickActionProps {
@@ -51,6 +52,12 @@ export function QuickActions() {
       label: "Quick Sale",
       description: "Create a new sale order",
       onClick: () => navigate("/orders/my-sales"),
+    },
+    {
+      icon: <Link2 className="h-4 w-4 text-primary" />,
+      label: "My Referrals",
+      description: "Track your referral earnings",
+      onClick: () => navigate("/profile?tab=referrals"),
     },
     {
       icon: <Wallet className="h-4 w-4 text-primary" />,

@@ -181,6 +181,7 @@ const resellerNav: NavItem[] = [
   { title: "Products", url: "/products", icon: Package },
   { title: "My Sales", url: "/my-sales", icon: ShoppingCart },
   { title: "My Commissions", url: "/commissions", icon: Wallet },
+  { title: "My Referrals", url: "/profile?tab=referrals", icon: Link2 },
   { title: "Payouts", url: "/payouts", icon: CreditCard },
   { title: "Support", url: "/support", icon: HelpCircle },
 ];
