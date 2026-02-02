@@ -8,13 +8,14 @@ import { NotificationDropdown } from "@/components/header/NotificationDropdown";
 import { useAuth } from "@/lib/auth";
 import { useIsMobile } from "@/hooks/use-mobile";
 
-interface AppLayoutProps {
+export interface AppLayoutProps {
   children: ReactNode;
   title?: string;
   description?: string;
+  headerActions?: ReactNode;
 }
 
-export function AppLayout({ children, title, description }: AppLayoutProps) {
+export function AppLayout({ children, title, description, headerActions }: AppLayoutProps) {
   const { isImpersonating } = useAuth();
   const isMobile = useIsMobile();
   
@@ -46,10 +47,13 @@ export function AppLayout({ children, title, description }: AppLayoutProps) {
 
           {/* Page content with padding for mobile bottom nav */}
           <main className={`flex-1 p-3 md:p-6 ${isMobile ? "pb-20" : ""}`}>
-            {(title || description) && (
-              <div className="mb-4 md:mb-6">
-                {title && <h1 className="text-xl md:text-2xl font-bold tracking-tight">{title}</h1>}
-                {description && <p className="text-muted-foreground text-sm md:text-base mt-1">{description}</p>}
+            {(title || description || headerActions) && (
+              <div className="mb-4 md:mb-6 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+                <div>
+                  {title && <h1 className="text-xl md:text-2xl font-bold tracking-tight">{title}</h1>}
+                  {description && <p className="text-muted-foreground text-sm md:text-base mt-1">{description}</p>}
+                </div>
+                {headerActions && <div className="flex-shrink-0">{headerActions}</div>}
               </div>
             )}
             {children}
