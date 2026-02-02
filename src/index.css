@@ -269,3 +269,89 @@
     @apply bg-gradient-to-br from-background to-muted/50;
   }
 }
+
+/* Font Size Preferences */
+html[data-font-size="small"] {
+  font-size: 14px;
+}
+
+html[data-font-size="medium"] {
+  font-size: 16px;
+}
+
+html[data-font-size="large"] {
+  font-size: 18px;
+}
+
+/* Density Preferences */
+html[data-density="compact"] {
+  --spacing-scale: 0.75;
+}
+
+html[data-density="compact"] .kpi-card {
+  @apply p-3;
+}
+
+html[data-density="compact"] .p-3 {
+  padding: 0.5rem;
+}
+
+html[data-density="compact"] .p-4 {
+  padding: 0.75rem;
+}
+
+html[data-density="compact"] .p-6 {
+  padding: 1rem;
+}
+
+html[data-density="compact"] .gap-4 {
+  gap: 0.75rem;
+}
+
+html[data-density="compact"] .gap-6 {
+  gap: 1rem;
+}
+
+html[data-density="compact"] .space-y-4 > :not([hidden]) ~ :not([hidden]) {
+  margin-top: 0.75rem;
+}
+
+html[data-density="compact"] .space-y-6 > :not([hidden]) ~ :not([hidden]) {
+  margin-top: 1rem;
+}
+
+html[data-density="spacious"] {
+  --spacing-scale: 1.25;
+}
+
+html[data-density="spacious"] .kpi-card {
+  @apply p-7;
+}
+
+html[data-density="spacious"] .p-3 {
+  padding: 1rem;
+}
+
+html[data-density="spacious"] .p-4 {
+  padding: 1.5rem;
+}
+
+html[data-density="spacious"] .p-6 {
+  padding: 2rem;
+}
+
+html[data-density="spacious"] .gap-4 {
+  gap: 1.5rem;
+}
+
+html[data-density="spacious"] .gap-6 {
+  gap: 2rem;
+}
+
+html[data-density="spacious"] .space-y-4 > :not([hidden]) ~ :not([hidden]) {
+  margin-top: 1.5rem;
+}
+
+html[data-density="spacious"] .space-y-6 > :not([hidden]) ~ :not([hidden]) {
+  margin-top: 2rem;
+}
