@@ -10,7 +10,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
 import {
   Settings,
-  Percent,
   Clock,
   IndianRupee,
   Building2,
@@ -110,7 +109,6 @@ export default function SettingsPage() {
         <Tabs defaultValue="general" className="space-y-4">
           <TabsList>
             <TabsTrigger value="general">General</TabsTrigger>
-            <TabsTrigger value="commission">Commission</TabsTrigger>
             <TabsTrigger value="payout">Payout</TabsTrigger>
           </TabsList>
 
@@ -158,60 +156,6 @@ export default function SettingsPage() {
             </Card>
           </TabsContent>
 
-          <TabsContent value="commission">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Percent className="h-5 w-5" />
-                  Commission Settings
-                </CardTitle>
-                <CardDescription>
-                  Configure default commission rates and bonuses
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="space-y-2">
-                    <Label htmlFor="default_commission_percentage" className="flex items-center gap-2">
-                      <Percent className="h-4 w-4" />
-                      Default Commission (%)
-                    </Label>
-                    <Input
-                      id="default_commission_percentage"
-                      type="number"
-                      min="0"
-                      max="100"
-                      value={getSetting("default_commission_percentage")}
-                      onChange={(e) => handleChange("default_commission_percentage", e.target.value)}
-                      placeholder="10"
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      Default commission percentage for new resellers
-                    </p>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="first_sale_bonus_percentage" className="flex items-center gap-2">
-                      <Percent className="h-4 w-4" />
-                      First Sale Bonus (%)
-                    </Label>
-                    <Input
-                      id="first_sale_bonus_percentage"
-                      type="number"
-                      min="0"
-                      max="100"
-                      value={getSetting("first_sale_bonus_percentage")}
-                      onChange={(e) => handleChange("first_sale_bonus_percentage", e.target.value)}
-                      placeholder="15"
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      Bonus percentage for first sale by a reseller
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
 
           <TabsContent value="payout">
             <Card>
