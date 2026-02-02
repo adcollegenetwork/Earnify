@@ -1,390 +1,291 @@
 
 
-# Comprehensive Enhancement Plan
+# Comprehensive Plan: Badge System Fix + Enhanced Popup Notification System
 
 ## Overview
 
-यह plan 4 major features को cover करता है जो आपने request किया है। प्रत्येक feature को detail में explain किया गया है।
+इस plan में दो main features को address किया जाएगा:
+
+1. **Sidebar Badge System Enhancement** - सभी badges में सिर्फ NEW/unread items show होंगे
+2. **Enhanced Promotional Popup System** - State/Pincode filtering के साथ reseller dashboard popups
 
 ---
 
-## Feature 1: Leaderboard Profile Pictures
+## Part 1: Sidebar Badge System Enhancement
 
-### Current State
-- Leaderboard में currently `AvatarFallback` (initials) show होता है
-- Profile query में `avatar_url` fetch नहीं हो रहा
+### Current Problem
+- Orders badge में सभी total orders count होता है (❌ wrong)
+- Support में कोई badge नहीं है
+- Notifications में कोई badge नहीं है
 
-### Required Changes
+### Required Behavior
+| Menu Item | Badge Shows | Condition |
+|-----------|-------------|-----------|
+| Orders | New unread orders | `admin_read_at IS NULL` (✅ Already correct in `useAdminBadges`) |
+| Support | New unread tickets | `admin_read_at IS NULL` AND `status = 'open'` |
+| Notifications | New templates/Active | Count of recently added templates (or active popups) |
 
-| File | Change |
-|------|--------|
-| `src/components/dashboard/ResellerLeaderboard.tsx` | Add `avatar_url` to profile query and display `AvatarImage` |
+### Solution Approach
 
-**Implementation:**
+**File: `src/hooks/useAdminBadges.ts`**
+
+Add 2 new badge types:
 ```typescript
-// Line 33-36: Update profile query
-const { data: profiles } = await supabase
-  .from("profiles")
-  .select("user_id, full_name, avatar_url")  // Add avatar_url
-  .in("user_id", userIds);
+export interface AdminBadges {
+  orders: number;
+  resellers: number;
+  kyc: number;
+  payouts: number;
+  support: number;       // NEW: Unread support tickets
+  notifications: number; // NEW: New notification templates (last 7 days)
+}
+```
 
-// Line 191-200: Update Avatar component
-<Avatar className={`h-10 w-10 ${getAvatarGradient(entry.rank)}`}>
-  <AvatarImage src={entry.avatarUrl} alt={entry.name} />
-  <AvatarFallback className={getAvatarGradient(entry.rank)}>
-    {initials}
-  </AvatarFallback>
-</Avatar>
+**Database Query for Support:**
+```sql
+SELECT COUNT(*) FROM support_tickets 
+WHERE admin_read_at IS NULL 
+AND status IN ('open', 'in_progress')
+```
+
+**Database Query for Notifications:**
+```sql
+SELECT COUNT(*) FROM notification_templates 
+WHERE created_at > NOW() - INTERVAL '7 days'
+AND is_active = true
+```
+
+**File: `src/components/layout/AppSidebar.tsx`**
+
+Update `adminNav` to add badges:
+```typescript
+{ title: "Notifications", url: "/notifications", icon: Bell, badge: "notifications" },
+{ title: "Support", url: "/support", icon: HelpCircle, badge: "support" },
+```
+
+Update `BadgeType`:
+```typescript
+type BadgeType = "orders" | "resellers" | "kyc" | "payouts" | "support" | "notifications";
 ```
 
 ---
 
-## Feature 2: Branding Settings Reflection Across App
+## Part 2: Enhanced Promotional Popup System
 
-### Current State
-- Branding settings save होता है database में
-- Colors apply होता है CSS variables में
-- But Business Name और Tagline application में reflect नहीं होता
+### Current State Analysis
+- Basic popup system exists with `notification_templates` table
+- Fields present: `image_url`, `display_start`, `display_end`, `popup_duration`, `show_effects`
+- Missing: State/Pincode targeting, multiple images support
 
-### Required Changes
+### New Requirements
 
-| File | Change |
-|------|--------|
-| `src/components/layout/AppSidebar.tsx` | Fetch branding settings and show dynamic business name/tagline |
-| `src/lib/BrandingProvider.tsx` | **NEW** - Create context to provide branding data app-wide |
-| `src/App.tsx` | Wrap app with BrandingProvider |
-| `index.html` | Update favicon dynamically |
+| Feature | Description |
+|---------|-------------|
+| Date Range | Start date से End date तक daily popup |
+| Image Support | 1-2 images upload करने की capability |
+| State Filter | Specific states को target करना |
+| Pincode Filter | Specific pincodes को target करना |
+| Default Selection | By default "All States, All Pincodes" selected |
+| Daily Display | Daily जब panel खोले तब popup दिखे (until end date) |
 
-**New BrandingProvider Hook:**
+### Database Changes Required
+
+**Add new columns to `notification_templates`:**
+```sql
+ALTER TABLE notification_templates
+ADD COLUMN target_states TEXT[] DEFAULT NULL,
+ADD COLUMN target_pincodes TEXT[] DEFAULT NULL,
+ADD COLUMN secondary_image_url TEXT DEFAULT NULL;
+```
+
+- `target_states`: Array of state names (NULL = All States)
+- `target_pincodes`: Array of pincodes (NULL = All Pincodes)
+- `secondary_image_url`: Optional second image for carousel
+
+### Implementation Details
+
+#### 2A. Update NotificationsPage.tsx
+
+Add new form fields when `channel === "popup"`:
+
 ```typescript
-// New file: src/hooks/useBranding.ts
-export function useBranding() {
-  return useQuery({
-    queryKey: ["branding-settings"],
+// New form state
+const [formData, setFormData] = useState({
+  name: "",
+  channel: "email",
+  subject: "",
+  body: "",
+  // NEW popup-specific fields
+  image_url: "",
+  secondary_image_url: "",
+  display_start: "",
+  display_end: "",
+  popup_duration: 5,
+  notification_type: "standard",
+  show_effects: false,
+  target_states: [] as string[],    // Empty = All
+  target_pincodes: "",              // Comma-separated
+});
+```
+
+**UI for Popup Configuration:**
+```
+┌─────────────────────────────────────────────────┐
+│ Create Popup Notification                       │
+├─────────────────────────────────────────────────┤
+│ Template Name: [________________]               │
+│ Channel: [Popup ▼]                              │
+│                                                 │
+│ === Image Settings ===                          │
+│ Primary Image URL: [________________]           │
+│ Secondary Image (Optional): [________________]  │
+│                                                 │
+│ === Display Schedule ===                        │
+│ Start Date: [__/__/____]  End Date: [__/__/____]│
+│ Duration: [5] seconds                           │
+│                                                 │
+│ === Target Audience ===                         │
+│ States: [✓ Select All] or [Select specific...] │
+│        ┌─────────────────────┐                  │
+│        │ □ Maharashtra        │                 │
+│        │ □ Gujarat           │                 │
+│        │ □ Karnataka         │                 │
+│        │ ...                 │                  │
+│        └─────────────────────┘                  │
+│ Pincodes: [________________] (comma-separated)  │
+│           Leave empty for all pincodes          │
+│                                                 │
+│ === Effects ===                                 │
+│ Type: [○ Standard  ○ Celebration]               │
+│ Show confetti & emojis: [✓]                    │
+│                                                 │
+│ Message Body:                                   │
+│ ┌─────────────────────────────────────────────┐│
+│ │                                             ││
+│ └─────────────────────────────────────────────┘│
+│                                                 │
+│           [Cancel]  [Create Template]           │
+└─────────────────────────────────────────────────┘
+```
+
+#### 2B. Update useActivePopups.ts
+
+Add state/pincode filtering:
+
+```typescript
+export function useActivePopups() {
+  const { user, isReseller } = useAuth();
+
+  // Fetch user's state and pincode from reseller_details
+  const { data: userLocation } = useQuery({
+    queryKey: ["user-location", user?.id],
     queryFn: async () => {
       const { data } = await supabase
-        .from("branding_settings")
-        .select("*");
-      return {
-        businessName: data.find(s => s.setting_key === "business_info")?.setting_value?.name || "Technosters",
-        tagline: data.find(s => s.setting_key === "business_info")?.setting_value?.tagline || "Partner Portal",
-        logo: data.find(s => s.setting_key === "logo")?.setting_value?.url,
-        // ... other settings
-      };
+        .from("reseller_details")
+        .select("state, pincode")
+        .eq("user_id", user!.id)
+        .single();
+      return data;
     },
-    staleTime: 5 * 60 * 1000, // Cache for 5 mins
+    enabled: !!user?.id && isReseller,
+  });
+
+  return useQuery({
+    queryKey: ["active-popups", user?.id, userLocation],
+    queryFn: async (): Promise<ActivePopup[]> => {
+      // ... existing logic ...
+      
+      // Filter by location
+      const locationFiltered = activeTemplates.filter((t) => {
+        // If no target states specified, show to all
+        const stateMatch = !t.target_states || 
+          t.target_states.length === 0 || 
+          t.target_states.includes(userLocation?.state);
+        
+        // If no target pincodes specified, show to all  
+        const pincodeMatch = !t.target_pincodes || 
+          t.target_pincodes.length === 0 || 
+          t.target_pincodes.includes(userLocation?.pincode);
+        
+        return stateMatch && pincodeMatch;
+      });
+      
+      // ... rest of logic ...
+    },
   });
 }
 ```
 
-**Sidebar Update:**
-- Replace hardcoded "Technosters" with `branding.businessName`
-- Replace "Partner Portal" with `branding.tagline`
-- Show dynamic logo if available
+#### 2C. Update PromoPopup.tsx
 
----
+Add support for multiple images (carousel):
 
-## Feature 3: Integrated KYC + Address Fields + Sales Analytics
-
-### 3A: Merge KYC into Reseller View Details
-
-**Current Flow:**
-```
-Resellers List → Click View → Limited details
-KYC Verification → Separate page → Review documents
-```
-
-**New Flow:**
-```
-Resellers List → Click View Details → 
-├── Profile Information
-├── Sales & Wallet Stats
-├── Bank Accounts
-├── KYC Documents (View + Approve/Reject)
-├── Address Information
-└── Validity Management
-```
-
-### Required Changes
-
-| File | Change |
-|------|--------|
-| `src/pages/users/ResellersList.tsx` | Add "View Details" dialog with KYC section and address |
-| `src/components/resellers/ResellerDetailDialog.tsx` | **NEW** - Complete reseller detail view with KYC |
-
-**New Dialog Component:**
 ```typescript
-// New file: src/components/resellers/ResellerDetailDialog.tsx
-export function ResellerDetailDialog({ reseller, open, onOpenChange }) {
-  return (
-    <Dialog>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-        <Tabs defaultValue="profile">
-          <TabsList>
-            <TabsTrigger value="profile">Profile</TabsTrigger>
-            <TabsTrigger value="kyc">KYC Documents</TabsTrigger>
-            <TabsTrigger value="bank">Bank Accounts</TabsTrigger>
-            <TabsTrigger value="sales">Sales</TabsTrigger>
-          </TabsList>
-          
-          <TabsContent value="profile">
-            {/* Name, Email, Phone, Address (State, Pincode) */}
-          </TabsContent>
-          
-          <TabsContent value="kyc">
-            {/* Aadhaar, PAN documents with Approve/Reject buttons */}
-          </TabsContent>
-          
-          <TabsContent value="bank">
-            {/* Bank accounts list */}
-          </TabsContent>
-          
-          <TabsContent value="sales">
-            {/* Sales history for this reseller */}
-          </TabsContent>
-        </Tabs>
-      </DialogContent>
-    </Dialog>
-  );
-}
-```
-
-### 3B: Add Address Fields (State, Pincode)
-
-**Database Migration Required:**
-```sql
-ALTER TABLE reseller_details
-ADD COLUMN state TEXT,
-ADD COLUMN pincode TEXT;
-```
-
-| File | Change |
-|------|--------|
-| `src/pages/profile/ProfilePage.tsx` | Add State and Pincode fields for reseller to fill |
-| `src/components/resellers/ResellerDetailDialog.tsx` | Display address in admin view |
-
-### 3C: New Sales Analytics Tab (Super Admin Only)
-
-**New Page:** `/analytics/sales-geography`
-
-| Feature | Description |
-|---------|-------------|
-| State-wise Sales | Bar chart showing sales by state |
-| Pincode-wise Sales | Drill-down into specific pincodes |
-| Top 10/100 Resellers | Filter to show top performers |
-| Reseller Table | Sortable by sales, filterable by state/pincode |
-
-**Database Query:**
-```sql
-SELECT 
-  rd.state,
-  rd.pincode,
-  rd.user_id,
-  p.full_name,
-  rd.total_sales,
-  rd.sales_count
-FROM reseller_details rd
-JOIN profiles p ON p.user_id = rd.user_id
-ORDER BY rd.total_sales DESC
-LIMIT 100;
-```
-
-**Required Files:**
-
-| File | Description |
-|------|-------------|
-| `src/pages/analytics/SalesGeographyPage.tsx` | **NEW** - Main analytics page |
-| `src/components/layout/AppSidebar.tsx` | Add "Analytics" section for super admin |
-
-**UI Components:**
-- State dropdown filter
-- Pincode search input
-- Toggle for Top 10 / Top 100 / All
-- Bar chart for state-wise sales
-- Table with reseller data
-
----
-
-## Feature 4: Enhanced Notification System with Popup
-
-### Current State
-- Email and WhatsApp templates exist
-- No in-app popup notifications
-
-### New Features Required
-
-| Feature | Description |
-|---------|-------------|
-| Popup Channel | New notification type: "popup" |
-| Image Upload | Admin can upload/set image URL for popup |
-| Duration Settings | How long popup shows (in seconds) |
-| Active Period | Start/End date for notification display |
-| Effects | Confetti/emoji effects for celebration-style popups |
-| Dismissible | User can close popup, but it shows again next day |
-
-### Database Migration:
-
-```sql
--- Add new columns to notification_templates
-ALTER TABLE notification_templates
-ADD COLUMN type TEXT DEFAULT 'standard', -- 'standard', 'celebration'
-ADD COLUMN image_url TEXT,
-ADD COLUMN popup_duration INTEGER DEFAULT 5, -- seconds
-ADD COLUMN display_start DATE,
-ADD COLUMN display_end DATE,
-ADD COLUMN show_effects BOOLEAN DEFAULT false;
-
--- Track which users have dismissed which popups on which day
-CREATE TABLE popup_dismissals (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
-  template_id UUID REFERENCES notification_templates(id) ON DELETE CASCADE,
-  dismissed_on DATE NOT NULL DEFAULT CURRENT_DATE,
-  created_at TIMESTAMPTZ DEFAULT now(),
-  UNIQUE(user_id, template_id, dismissed_on)
-);
-
--- RLS for popup_dismissals
-ALTER TABLE popup_dismissals ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY "Users can manage their own dismissals"
-ON popup_dismissals FOR ALL
-USING (user_id = auth.uid())
-WITH CHECK (user_id = auth.uid());
-```
-
-### Required Files:
-
-| File | Change |
-|------|--------|
-| `src/pages/notifications/NotificationsPage.tsx` | Add popup template creation with image, duration, effects |
-| `src/components/popups/PromoPopup.tsx` | **NEW** - Display popup on reseller dashboard |
-| `src/pages/Dashboard.tsx` | Include `PromoPopup` component |
-| `src/hooks/useActivePopups.ts` | **NEW** - Fetch active popups for current user |
-
-**Template Creation UI Additions:**
-```typescript
-// In NotificationsPage.tsx dialog
-<Select value={formData.channel}>
-  <SelectItem value="email">Email</SelectItem>
-  <SelectItem value="whatsapp">WhatsApp</SelectItem>
-  <SelectItem value="popup">Dashboard Popup</SelectItem>  // NEW
-</Select>
-
-{formData.channel === "popup" && (
-  <>
-    <Input label="Image URL" value={formData.image_url} />
-    <Input type="number" label="Duration (seconds)" value={formData.popup_duration} />
-    <Input type="date" label="Show From" value={formData.display_start} />
-    <Input type="date" label="Show Until" value={formData.display_end} />
-    <Select value={formData.type}>
-      <SelectItem value="standard">Standard Popup</SelectItem>
-      <SelectItem value="celebration">Celebration (with effects)</SelectItem>
-    </Select>
-    <Checkbox label="Show confetti & emojis" checked={formData.show_effects} />
-  </>
+// If secondary_image_url exists, show carousel
+{currentPopup.secondary_image_url ? (
+  <Carousel>
+    <CarouselContent>
+      <CarouselItem>
+        <img src={currentPopup.image_url} />
+      </CarouselItem>
+      <CarouselItem>
+        <img src={currentPopup.secondary_image_url} />
+      </CarouselItem>
+    </CarouselContent>
+    <CarouselPrevious />
+    <CarouselNext />
+  </Carousel>
+) : (
+  <img src={currentPopup.image_url} />
 )}
 ```
 
-**Popup Component:**
-```typescript
-// New file: src/components/popups/PromoPopup.tsx
-export function PromoPopup() {
-  const { user, role } = useAuth();
-  const { data: popups } = useActivePopups();
-  const [currentPopup, setCurrentPopup] = useState(null);
-  
-  useEffect(() => {
-    // Show first active popup that hasn't been dismissed today
-    if (role === "reseller" && popups?.length > 0) {
-      setCurrentPopup(popups[0]);
-      
-      // Auto-close after duration
-      setTimeout(() => {
-        dismissPopup(currentPopup.id);
-      }, currentPopup.popup_duration * 1000);
-      
-      // Show effects if celebration type
-      if (currentPopup.show_effects) {
-        triggerConfetti();
-      }
-    }
-  }, [popups, role]);
-  
-  return (
-    <Dialog open={!!currentPopup}>
-      <DialogContent>
-        {currentPopup?.show_effects && (
-          <div className="absolute inset-0 pointer-events-none">
-            {/* Floating emojis animation */}
-          </div>
-        )}
-        <img src={currentPopup?.image_url} />
-        <h2>{currentPopup?.name}</h2>
-        <p>{currentPopup?.body}</p>
-        <Button onClick={() => dismissPopup(currentPopup.id)}>
-          Close
-        </Button>
-      </DialogContent>
-    </Dialog>
-  );
-}
-```
-
 ---
 
-## Complete File List
-
-### New Files to Create
-
-| File | Purpose |
-|------|---------|
-| `src/hooks/useBranding.ts` | Branding settings hook |
-| `src/components/resellers/ResellerDetailDialog.tsx` | Complete reseller view with KYC |
-| `src/pages/analytics/SalesGeographyPage.tsx` | Sales by location analytics |
-| `src/components/popups/PromoPopup.tsx` | Promotional popup display |
-| `src/hooks/useActivePopups.ts` | Fetch active popup notifications |
+## Files to Create/Modify
 
 ### Files to Modify
 
 | File | Changes |
 |------|---------|
-| `src/components/dashboard/ResellerLeaderboard.tsx` | Add avatar_url to display profile pics |
-| `src/components/layout/AppSidebar.tsx` | Use dynamic branding, add Analytics nav |
-| `src/pages/users/ResellersList.tsx` | Add View Details dialog |
-| `src/pages/profile/ProfilePage.tsx` | Add State/Pincode fields for resellers |
-| `src/pages/notifications/NotificationsPage.tsx` | Add popup template options |
-| `src/pages/Dashboard.tsx` | Include PromoPopup component |
-| `src/App.tsx` | Add route for analytics page |
+| `src/hooks/useAdminBadges.ts` | Add support and notifications badge counts |
+| `src/components/layout/AppSidebar.tsx` | Add badge type, add badges to Support & Notifications |
+| `src/pages/notifications/NotificationsPage.tsx` | Add complete popup configuration UI |
+| `src/hooks/useActivePopups.ts` | Add state/pincode filtering logic |
+| `src/components/popups/PromoPopup.tsx` | Add carousel for multiple images |
 
-### Database Migrations
+### Database Migration Required
 
-1. **Add address columns to reseller_details:**
-   - `state` TEXT
-   - `pincode` TEXT
-
-2. **Enhance notification_templates:**
-   - `type` TEXT (standard/celebration)
-   - `image_url` TEXT
-   - `popup_duration` INTEGER
-   - `display_start` DATE
-   - `display_end` DATE
-   - `show_effects` BOOLEAN
-
-3. **New table popup_dismissals:**
-   - Track user dismissals per day
+```sql
+-- Add location targeting columns to notification_templates
+ALTER TABLE notification_templates
+ADD COLUMN IF NOT EXISTS target_states TEXT[] DEFAULT NULL,
+ADD COLUMN IF NOT EXISTS target_pincodes TEXT[] DEFAULT NULL,
+ADD COLUMN IF NOT EXISTS secondary_image_url TEXT DEFAULT NULL;
+```
 
 ---
 
-## Summary
+## Summary of Changes
 
-| Feature | Complexity | Priority |
-|---------|------------|----------|
-| Leaderboard Profile Pics | Low | High |
-| Branding Reflection | Medium | High |
-| KYC Integration + Address | High | High |
-| Sales Analytics Page | High | Medium |
-| Popup Notification System | High | Medium |
+### Badge System
+1. **useAdminBadges.ts**: Add `support` (unread tickets) and `notifications` (new templates) counts
+2. **AppSidebar.tsx**: Add badges to Support and Notifications menu items
 
-**Estimated Implementation:** 4-5 development phases
+### Popup System
+1. **Database**: Add `target_states`, `target_pincodes`, `secondary_image_url` columns
+2. **NotificationsPage.tsx**: Full popup configuration UI with:
+   - Date range picker (start/end)
+   - Image URL inputs (primary + secondary)
+   - State multi-select with "Select All" option
+   - Pincode input (comma-separated)
+   - Celebration effects toggle
+3. **useActivePopups.ts**: Filter popups by reseller's state and pincode
+4. **PromoPopup.tsx**: Show image carousel if 2 images provided
+
+### Expected Result
+- Admin sidebar shows accurate unread counts for all sections
+- Admin can create targeted popup campaigns for specific states/pincodes
+- Resellers only see popups meant for their location
+- Popups show daily until end date (dismissals reset each day)
 
