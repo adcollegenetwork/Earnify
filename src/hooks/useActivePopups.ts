@@ -56,17 +56,20 @@ export function useActivePopups() {
         return startValid && endValid;
       });
 
-      // Filter by location targeting
+      // Filter by location targeting (only apply if reseller has location data)
       const locationFiltered = dateFiltered.filter((t) => {
+        const targetStates = t.target_states as string[] | null;
+        const targetPincodes = t.target_pincodes as string[] | null;
+        
         // If no target states specified (null or empty), show to all
-        const stateMatch = !t.target_states || 
-          t.target_states.length === 0 || 
-          (userLocation?.state && t.target_states.includes(userLocation.state));
+        const stateMatch = !targetStates || 
+          targetStates.length === 0 || 
+          (userLocation?.state && targetStates.includes(userLocation.state));
         
         // If no target pincodes specified (null or empty), show to all
-        const pincodeMatch = !t.target_pincodes || 
-          t.target_pincodes.length === 0 || 
-          (userLocation?.pincode && t.target_pincodes.includes(userLocation.pincode));
+        const pincodeMatch = !targetPincodes || 
+          targetPincodes.length === 0 || 
+          (userLocation?.pincode && targetPincodes.includes(userLocation.pincode));
         
         return stateMatch && pincodeMatch;
       });
