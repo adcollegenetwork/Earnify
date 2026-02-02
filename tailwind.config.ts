@@ -103,6 +103,14 @@ export default {
           "0%, 100%": { opacity: "1" },
           "50%": { opacity: "0.5" },
         },
+        "float-orb": {
+          "0%, 100%": { transform: "translate(0, 0) scale(1)", opacity: "0.4" },
+          "50%": { transform: "translate(15px, -15px) scale(1.1)", opacity: "0.6" },
+        },
+        "glow-pulse": {
+          "0%, 100%": { boxShadow: "0 0 8px hsl(0 72% 51% / 0.4)", opacity: "1" },
+          "50%": { boxShadow: "0 0 20px hsl(0 72% 51% / 0.7)", opacity: "0.7" },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
@@ -110,6 +118,12 @@ export default {
         "fade-in": "fade-in 0.3s ease-out",
         "slide-in-right": "slide-in-right 0.3s ease-out",
         "pulse-glow": "pulse-glow 2s ease-in-out infinite",
+        "float-orb": "float-orb 8s ease-in-out infinite",
+        "glow-pulse": "glow-pulse 2s ease-in-out infinite",
+      },
+      boxShadow: {
+        glow: "0 0 15px hsl(0 72% 51% / 0.3)",
+        "glow-sm": "0 0 8px hsl(0 72% 51% / 0.25)",
       },
       fontFamily: {
         sans: ["Inter", "system-ui", "sans-serif"],

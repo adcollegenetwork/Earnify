@@ -10,22 +10,20 @@ import {
   Settings,
   LogOut,
   ChevronDown,
-  UserCog,
   Building2,
-  Shield,
-  FileCheck,
+  ShieldCheck,
   ArrowLeftRight,
   HelpCircle,
   User,
   FolderOpen,
   History,
-  ShieldCheck,
   Tag,
 } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth";
 import { useRealtimeOrders } from "@/hooks/useRealtimeOrders";
+import { motion } from "framer-motion";
 import {
   Sidebar,
   SidebarContent,
@@ -56,6 +54,46 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
+
+// Abstract gradient background component
+const AbstractBackground = () => (
+  <div className="absolute inset-0 overflow-hidden pointer-events-none">
+    {/* Gradient Orb 1 - Top Left */}
+    <div 
+      className="absolute -top-20 -left-16 w-48 h-48 rounded-full animate-float-orb"
+      style={{
+        background: 'radial-gradient(circle, hsl(0 72% 51% / 0.2) 0%, hsl(0 72% 51% / 0.05) 50%, transparent 70%)',
+      }}
+    />
+    
+    {/* Gradient Orb 2 - Bottom Right */}
+    <div 
+      className="absolute -bottom-24 -right-24 w-64 h-64 rounded-full animate-float-orb"
+      style={{
+        background: 'radial-gradient(circle, hsl(0 72% 51% / 0.15) 0%, hsl(0 72% 51% / 0.03) 50%, transparent 70%)',
+        animationDelay: '-4s',
+      }}
+    />
+    
+    {/* Gradient Orb 3 - Middle */}
+    <div 
+      className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-40 h-40 rounded-full animate-float-orb"
+      style={{
+        background: 'radial-gradient(circle, hsl(0 72% 51% / 0.08) 0%, transparent 60%)',
+        animationDelay: '-2s',
+      }}
+    />
+    
+    {/* Subtle line pattern */}
+    <div 
+      className="absolute inset-0 opacity-[0.015]" 
+      style={{
+        backgroundImage: 'repeating-linear-gradient(45deg, currentColor 0, currentColor 1px, transparent 0, transparent 50%)',
+        backgroundSize: '16px 16px'
+      }} 
+    />
+  </div>
+);
 
 const adminNav = [
   { title: "Dashboard", url: "/", icon: LayoutDashboard },
@@ -150,11 +188,17 @@ export function AppSidebar() {
       .slice(0, 2);
   };
 
+  const isActive = (url: string) => location.pathname === url;
+  const hasActiveChild = (items: { url: string }[]) => items.some(item => isActive(item.url));
+
   return (
-    <Sidebar collapsible="icon" className="border-r border-sidebar-border">
-      <SidebarHeader className="border-b border-sidebar-border p-4">
+    <Sidebar collapsible="icon" className="border-r border-sidebar-border relative overflow-hidden">
+      {/* Abstract gradient background */}
+      <AbstractBackground />
+      
+      <SidebarHeader className="border-b border-sidebar-border p-4 relative z-10">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-sidebar-primary flex items-center justify-center">
+          <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-glow-sm">
             <Building2 className="w-5 h-5 text-sidebar-primary-foreground" />
           </div>
           {!collapsed && (
@@ -166,44 +210,82 @@ export function AppSidebar() {
         </div>
       </SidebarHeader>
 
-      <SidebarContent className="px-2 py-4">
+      <SidebarContent className="px-2 py-4 relative z-10">
         <SidebarGroup>
-          <SidebarGroupLabel className="text-sidebar-foreground/50 text-xs uppercase tracking-wider mb-2">
+          <SidebarGroupLabel className="text-sidebar-foreground/50 text-xs uppercase tracking-wider mb-3">
             {!collapsed && "Navigation"}
           </SidebarGroupLabel>
           <SidebarGroupContent>
-            <SidebarMenu>
+            <SidebarMenu className="space-y-1.5">
               {navItems.map((item) => (
                 item.items ? (
-                  <Collapsible key={item.title} defaultOpen className="group/collapsible">
+                  <Collapsible 
+                    key={item.title} 
+                    defaultOpen={hasActiveChild(item.items)}
+                    className="group/collapsible"
+                  >
                     <SidebarMenuItem>
                       <CollapsibleTrigger asChild>
                         <SidebarMenuButton
                           className={cn(
-                            "w-full justify-between hover:bg-sidebar-accent transition-colors",
+                            "group/item w-full justify-between py-2.5 px-3 rounded-lg",
+                            "transition-all duration-300 ease-out",
+                            "hover:bg-sidebar-accent/80 hover:scale-[1.02]",
+                            "hover:shadow-[0_0_20px_hsl(0_72%_51%/0.15)]",
+                            "relative overflow-hidden",
+                            hasActiveChild(item.items) && "bg-gradient-to-r from-primary/15 to-transparent"
                           )}
                         >
-                          <div className="flex items-center gap-3">
-                            <item.icon className="h-4 w-4" />
+                          {/* Hover gradient overlay */}
+                          <div className="absolute inset-0 bg-gradient-to-r from-primary/10 to-transparent opacity-0 group-hover/item:opacity-100 transition-opacity duration-300 pointer-events-none" />
+                          
+                          <div className="flex items-center gap-3 relative z-10">
+                            <item.icon className={cn(
+                              "h-4 w-4 transition-all duration-300",
+                              "group-hover/item:scale-110 group-hover/item:rotate-3",
+                              "group-hover/item:text-primary",
+                              hasActiveChild(item.items) && "text-primary"
+                            )} />
                             {!collapsed && <span>{item.title}</span>}
                           </div>
                           {!collapsed && (
-                            <ChevronDown className="h-4 w-4 transition-transform group-data-[state=open]/collapsible:rotate-180" />
+                            <ChevronDown className="h-4 w-4 transition-transform duration-300 group-data-[state=open]/collapsible:rotate-180 relative z-10" />
                           )}
                         </SidebarMenuButton>
                       </CollapsibleTrigger>
                       <CollapsibleContent>
-                        <SidebarMenuSub>
+                        <SidebarMenuSub className="mt-1.5 space-y-1">
                           {item.items.map((subItem) => (
                             <SidebarMenuSubItem key={subItem.title}>
                               <SidebarMenuSubButton
                                 asChild
                                 className={cn(
-                                  location.pathname === subItem.url && "bg-sidebar-accent text-sidebar-accent-foreground font-medium"
+                                  "group/subitem py-2 px-3 rounded-md transition-all duration-300",
+                                  "hover:bg-sidebar-accent/70 hover:scale-[1.01]",
+                                  "relative overflow-hidden",
+                                  isActive(subItem.url) && "bg-sidebar-accent text-sidebar-accent-foreground font-medium"
                                 )}
                               >
-                                <NavLink to={subItem.url}>
-                                  <subItem.icon className="h-4 w-4" />
+                                <NavLink to={subItem.url} className="relative">
+                                  {/* Active indicator */}
+                                  {isActive(subItem.url) && (
+                                    <motion.div 
+                                      className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-5 bg-primary rounded-r-full"
+                                      animate={{ 
+                                        boxShadow: [
+                                          "0 0 6px hsl(0 72% 51% / 0.4)",
+                                          "0 0 12px hsl(0 72% 51% / 0.7)",
+                                          "0 0 6px hsl(0 72% 51% / 0.4)"
+                                        ]
+                                      }}
+                                      transition={{ duration: 2, repeat: Infinity }}
+                                    />
+                                  )}
+                                  <subItem.icon className={cn(
+                                    "h-4 w-4 transition-all duration-300",
+                                    "group-hover/subitem:scale-105 group-hover/subitem:text-primary",
+                                    isActive(subItem.url) && "text-primary"
+                                  )} />
                                   <span>{subItem.title}</span>
                                 </NavLink>
                               </SidebarMenuSubButton>
@@ -218,17 +300,47 @@ export function AppSidebar() {
                     <SidebarMenuButton
                       asChild
                       className={cn(
-                        "hover:bg-sidebar-accent transition-colors",
-                        location.pathname === item.url && "bg-sidebar-accent text-sidebar-accent-foreground font-medium"
+                        "group/item py-2.5 px-3 rounded-lg",
+                        "transition-all duration-300 ease-out",
+                        "hover:bg-sidebar-accent/80 hover:scale-[1.02]",
+                        "hover:shadow-[0_0_20px_hsl(0_72%_51%/0.15)]",
+                        "relative overflow-hidden",
+                        isActive(item.url) && "bg-gradient-to-r from-primary/20 to-transparent shadow-glow-sm"
                       )}
                     >
-                      <NavLink to={item.url} className="flex items-center justify-between w-full">
-                        <div className="flex items-center gap-2">
-                          <item.icon className="h-4 w-4" />
+                      <NavLink to={item.url} className="flex items-center justify-between w-full relative">
+                        {/* Hover gradient overlay */}
+                        <div className="absolute inset-0 bg-gradient-to-r from-primary/10 to-transparent opacity-0 group-hover/item:opacity-100 transition-opacity duration-300 pointer-events-none" />
+                        
+                        {/* Active pulsing indicator */}
+                        {isActive(item.url) && (
+                          <motion.div 
+                            className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-primary rounded-r-full"
+                            animate={{ 
+                              boxShadow: [
+                                "0 0 8px hsl(0 72% 51% / 0.5)",
+                                "0 0 15px hsl(0 72% 51% / 0.8)",
+                                "0 0 8px hsl(0 72% 51% / 0.5)"
+                              ]
+                            }}
+                            transition={{ duration: 2, repeat: Infinity }}
+                          />
+                        )}
+                        
+                        <div className="flex items-center gap-3 relative z-10">
+                          <item.icon className={cn(
+                            "h-4 w-4 transition-all duration-300",
+                            "group-hover/item:scale-110 group-hover/item:rotate-3",
+                            "group-hover/item:text-primary",
+                            isActive(item.url) && "text-primary"
+                          )} />
                           {!collapsed && <span>{item.title}</span>}
                         </div>
                         {!collapsed && (item as any).badge && unreadCount > 0 && (
-                          <Badge variant="destructive" className="h-5 min-w-[20px] px-1.5 text-xs">
+                          <Badge 
+                            variant="destructive" 
+                            className="h-5 min-w-[20px] px-1.5 text-xs relative z-10 animate-pulse"
+                          >
                             {unreadCount > 99 ? "99+" : unreadCount}
                           </Badge>
                         )}
@@ -242,13 +354,18 @@ export function AppSidebar() {
         </SidebarGroup>
       </SidebarContent>
 
-      <SidebarFooter className="border-t border-sidebar-border p-3">
+      <SidebarFooter className="border-t border-sidebar-border p-3 relative z-10">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className="flex items-center gap-3 w-full p-2 rounded-lg hover:bg-sidebar-accent transition-colors">
-              <Avatar className="h-9 w-9">
+            <button className={cn(
+              "group/user flex items-center gap-3 w-full p-2.5 rounded-lg",
+              "transition-all duration-300",
+              "hover:bg-sidebar-accent/80 hover:scale-[1.01]",
+              "hover:shadow-[0_0_15px_hsl(0_72%_51%/0.1)]"
+            )}>
+              <Avatar className="h-9 w-9 ring-2 ring-primary/20 group-hover/user:ring-primary/40 transition-all duration-300">
                 <AvatarImage src={profile?.avatar_url || ""} />
-                <AvatarFallback className="bg-sidebar-primary text-sidebar-primary-foreground text-sm">
+                <AvatarFallback className="bg-gradient-to-br from-primary to-primary/80 text-sidebar-primary-foreground text-sm">
                   {profile?.full_name ? getInitials(profile.full_name) : "U"}
                 </AvatarFallback>
               </Avatar>
