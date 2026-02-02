@@ -42,12 +42,42 @@ const COLORS = ["hsl(var(--primary))", "hsl(var(--chart-2))", "hsl(var(--chart-3
 export default function ReportsPage() {
   const [dateRange, setDateRange] = useState("30days");
 
+  // Calculate date range filter
+  const getDateRange = () => {
+    const now = new Date();
+    switch (dateRange) {
+      case "7days":
+        return subDays(now, 7);
+      case "30days":
+        return subDays(now, 30);
+      case "thisMonth":
+        return new Date(now.getFullYear(), now.getMonth(), 1);
+      case "lastMonth":
+        return new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      default:
+        return subDays(now, 30);
+    }
+  };
+
+  const getDateRangeEnd = () => {
+    const now = new Date();
+    if (dateRange === "lastMonth") {
+      return new Date(now.getFullYear(), now.getMonth(), 0); // Last day of previous month
+    }
+    return now;
+  };
+
+  const startDate = getDateRange();
+  const endDate = getDateRangeEnd();
+
   const { data: ordersData = [] } = useQuery({
-    queryKey: ["orders-report"],
+    queryKey: ["orders-report", dateRange],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("orders")
         .select("*")
+        .gte("created_at", startDate.toISOString())
+        .lte("created_at", endDate.toISOString())
         .order("created_at", { ascending: false });
       if (error) throw error;
       return data;
@@ -55,11 +85,13 @@ export default function ReportsPage() {
   });
 
   const { data: commissionsData = [] } = useQuery({
-    queryKey: ["commissions-report"],
+    queryKey: ["commissions-report", dateRange],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("commissions")
         .select("*")
+        .gte("created_at", startDate.toISOString())
+        .lte("created_at", endDate.toISOString())
         .order("created_at", { ascending: false });
       if (error) throw error;
       return data;
