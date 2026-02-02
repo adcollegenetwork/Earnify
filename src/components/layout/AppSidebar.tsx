@@ -57,7 +57,7 @@ import { Badge } from "@/components/ui/badge";
 
 // Abstract gradient background component
 const AbstractBackground = () => (
-  <div className="absolute inset-0 overflow-hidden pointer-events-none">
+  <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
     {/* Gradient Orb 1 - Top Left */}
     <div 
       className="absolute -top-20 -left-16 w-48 h-48 rounded-full animate-float-orb"
@@ -236,7 +236,7 @@ export function AppSidebar() {
   const hasActiveChild = (items: NavSubItem[]) => items.some(item => isActive(item.url));
 
   return (
-    <Sidebar collapsible="icon" className="border-r border-sidebar-border relative overflow-hidden">
+    <Sidebar collapsible="icon" className="border-r border-sidebar-border">
       {/* Abstract gradient background */}
       <AbstractBackground />
       
