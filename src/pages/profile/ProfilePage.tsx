@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/select";
 import { KYCDocumentUpload } from "@/components/profile/KYCDocumentUpload";
 import { AvatarUpload } from "@/components/profile/AvatarUpload";
+import { MyReferrals } from "@/components/profile/MyReferrals";
 import {
   User,
   Save,
@@ -314,6 +315,9 @@ export default function ProfilePage() {
 
         {/* KYC Document Upload - Only for Resellers */}
         {isReseller && <KYCDocumentUpload />}
+
+        {/* My Referrals Section - Only for Resellers */}
+        {isReseller && <MyReferrals />}
       </div>
     </AppLayout>
   );
