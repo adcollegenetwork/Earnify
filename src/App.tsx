@@ -22,6 +22,7 @@ import TransactionsList from "./pages/payouts/TransactionsList";
 import ReportsPage from "./pages/reports/ReportsPage";
 import TagsManagementPage from "./pages/settings/TagsManagementPage";
 import SalesGeographyPage from "./pages/analytics/SalesGeographyPage";
+import LandingPage from "./pages/website/LandingPage";
 
 import NotificationsPage from "./pages/notifications/NotificationsPage";
 import SettingsPage from "./pages/settings/SettingsPage";
@@ -65,7 +66,14 @@ function AppRoutes() {
 
   return (
     <Routes>
+      {/* Public Routes */}
+      <Route path="/website" element={<LandingPage />} />
+      <Route path="/join" element={<Navigate to="/auth" replace />} />
+      
+      {/* Auth Route */}
       <Route path="/auth" element={user ? <Navigate to="/" replace /> : <Auth />} />
+      
+      {/* Protected Routes */}
       <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
       <Route path="/users/resellers" element={<ProtectedRoute><ResellersList /></ProtectedRoute>} />
       <Route path="/courses" element={<ProtectedRoute><CoursesList /></ProtectedRoute>} />

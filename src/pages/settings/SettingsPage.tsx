@@ -34,6 +34,7 @@ import { toast } from "sonner";
 import { SecurityTab } from "@/components/settings/SecurityTab";
 import { PrivacyTab } from "@/components/settings/PrivacyTab";
 import { BrandingTab } from "@/components/settings/BrandingTab";
+import { WebsiteContentTab } from "@/components/settings/WebsiteContentTab";
 import { useAuth } from "@/lib/auth";
 
 interface SettingValue {
@@ -727,6 +728,12 @@ export default function SettingsPage() {
                 Branding
               </TabsTrigger>
             )}
+            {isAdmin && (
+              <TabsTrigger value="website" className="flex items-center gap-1">
+                <Globe className="h-3.5 w-3.5" />
+                Website
+              </TabsTrigger>
+            )}
             <TabsTrigger value="payout">Payout</TabsTrigger>
             <TabsTrigger value="notifications">Notifications</TabsTrigger>
             <TabsTrigger value="appearance">Appearance</TabsTrigger>
@@ -801,6 +808,7 @@ export default function SettingsPage() {
           <NotificationsTab settings={settings} handleChange={handleChange} />
           <AppearanceTab />
           {isAdmin && <BrandingTab />}
+          {isAdmin && <WebsiteContentTab />}
           <SecurityTab />
           <PrivacyTab />
         </Tabs>

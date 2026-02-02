@@ -77,7 +77,7 @@ export function ResellerDetailDialog({
       if (!reseller?.user_id) return null;
       const { data, error } = await supabase
         .from("reseller_details")
-        .select("aadhaar_number, aadhaar_document_url, aadhaar_verified, pan_number, pan_document_url, pan_verified, kyc_status")
+        .select("aadhaar_number, aadhaar_document_url, aadhaar_front_url, aadhaar_back_url, aadhaar_verified, pan_number, pan_document_url, pan_verified, profile_photo_url, kyc_status")
         .eq("user_id", reseller.user_id)
         .single();
       if (error) throw error;
