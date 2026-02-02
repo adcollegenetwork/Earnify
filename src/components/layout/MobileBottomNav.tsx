@@ -5,7 +5,6 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { motion } from "framer-motion";
 import { 
   LayoutDashboard, 
-  GraduationCap, 
   ShoppingCart, 
   Wallet,
   User,
@@ -15,7 +14,7 @@ import {
 
 const resellerTabs = [
   { title: "Home", url: "/", icon: LayoutDashboard },
-  { title: "Products", url: "/products", icon: GraduationCap },
+  { title: "Products", url: "/products", icon: LayoutDashboard },
   { title: "Sales", url: "/my-sales", icon: ShoppingCart },
   { title: "Wallet", url: "/payouts", icon: Wallet },
   { title: "Profile", url: "/profile", icon: User },

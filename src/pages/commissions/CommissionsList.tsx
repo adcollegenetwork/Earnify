@@ -112,12 +112,12 @@ export default function CommissionsList() {
   const { data: commissions, isLoading } = useQuery({
     queryKey: ["commissions", statusFilter],
     queryFn: async () => {
+      // First fetch commissions with orders
       let query = supabase
         .from("commissions")
         .select(`
           *,
-          order:orders(order_number, customer_name),
-          reseller:profiles!commissions_reseller_id_fkey(full_name, email)
+          order:orders(order_number, customer_name)
         `)
         .order("created_at", { ascending: false });
 
@@ -127,7 +127,20 @@ export default function CommissionsList() {
 
       const { data, error } = await query;
       if (error) throw error;
-      return data as unknown as Commission[];
+      
+      // Fetch reseller profiles separately
+      const resellerIds = [...new Set(data?.map(c => c.reseller_id) || [])];
+      const { data: profiles } = await supabase
+        .from("profiles")
+        .select("user_id, full_name, email")
+        .in("user_id", resellerIds);
+      
+      const profileMap = new Map(profiles?.map(p => [p.user_id, p]) || []);
+      
+      return (data || []).map(c => ({
+        ...c,
+        reseller: profileMap.get(c.reseller_id) || null
+      })) as unknown as Commission[];
     },
   });
 
