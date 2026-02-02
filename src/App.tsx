@@ -22,6 +22,7 @@ import TransactionsList from "./pages/payouts/TransactionsList";
 import ReportsPage from "./pages/reports/ReportsPage";
 import TagsManagementPage from "./pages/settings/TagsManagementPage";
 import SalesGeographyPage from "./pages/analytics/SalesGeographyPage";
+import ReferralTrackingPage from "./pages/analytics/ReferralTrackingPage";
 import LandingPage from "./pages/website/LandingPage";
 
 import NotificationsPage from "./pages/notifications/NotificationsPage";
@@ -87,6 +88,7 @@ function AppRoutes() {
       <Route path="/transactions" element={<ProtectedRoute><TransactionsList /></ProtectedRoute>} />
       <Route path="/reports" element={<ProtectedRoute><ReportsPage /></ProtectedRoute>} />
       <Route path="/analytics/geography" element={<ProtectedRoute><SalesGeographyPage /></ProtectedRoute>} />
+      <Route path="/analytics/referrals" element={<ProtectedRoute><ReferralTrackingPage /></ProtectedRoute>} />
       <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
       <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
       <Route path="/audit-logs" element={<ProtectedRoute><AuditLogsPage /></ProtectedRoute>} />

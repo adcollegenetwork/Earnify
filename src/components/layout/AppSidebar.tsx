@@ -21,6 +21,7 @@ import {
   MapPin,
   Globe,
   ExternalLink,
+  Link2,
 } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
@@ -152,6 +153,7 @@ const adminNav: NavItem[] = [
     items: [
       { title: "Reports", url: "/reports", icon: BarChart3 },
       { title: "Sales Geography", url: "/analytics/geography", icon: MapPin },
+      { title: "Referral Tracking", url: "/analytics/referrals", icon: Link2 },
     ]
   },
   { 
