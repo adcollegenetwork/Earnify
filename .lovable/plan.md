@@ -1,253 +1,203 @@
 
 
-# Plan: Enhanced Navigation/Sidebar - Attractive Design with Gradients & Effects
+# Plan: Dashboard Animations, Sidebar Fixes & Dynamic Badges
 
-## Problem Analysis
+## Problem Summary
 
-| Issue | Current State | Required Enhancement |
-|-------|---------------|---------------------|
-| Spacing | Tight spacing between nav items | Add more gap for better readability |
-| Background | Plain dark sidebar | Gradient/abstract design in background |
-| Hover Effects | Basic color change | Smooth animations with glow effects |
-| Visual Appeal | Minimal styling | Glass morphism, gradients, subtle animations |
-| Icons | Static | Animated on hover with subtle effects |
+| Issue | Current State | Required Fix |
+|-------|---------------|--------------|
+| Dashboard Cards | Static appearance | Add staggered animations and gradient accents |
+| Navigation Bar | Scrolls with page | Should be fixed/sticky when scrolling |
+| Orders Badge | Shows unread count | Already correct (shows new orders only) |
+| Users/Resellers Badge | Not present | Show count of new resellers (unread) |
+| KYC Verification Badge | Not present | Show count of pending KYC documents |
+| Commissions Badge | Not present | Show count of pending payout requests |
 
 ---
 
 ## Solution Overview
 
-Transform the sidebar into a premium, visually stunning navigation with:
+### 1. Dashboard Card Enhancements
+- Add staggered fade-in animations to KPI cards
+- Apply gradient accents and hover effects
+- Enhance visual hierarchy with subtle shadows
 
-1. **Abstract gradient background** with animated shapes
-2. **Increased spacing** between menu items  
-3. **Enhanced hover effects** with glow and scale
-4. **Icon animations** on hover
-5. **Glass morphism** effects for active items
-6. **Subtle cursor/indicator animations**
+### 2. Fix Sticky Navigation
+- The header is already `sticky top-0` in AppLayout
+- The sidebar itself needs to ensure it doesn't affect scrolling
 
----
-
-## Visual Design Concept
-
-```text
-+----------------------------------+
-|   🔴 Abstract Gradient Orbs      |
-|      (subtle, animated)          |
-+----------------------------------+
-|   🏢 Technosters                 |
-|   Partner Portal                 |
-+----------------------------------+
-|                                  |
-|   📊 Dashboard     ← Active glow |
-|                                  |
-|   👥 Users          ▼            |
-|      ├── Resellers              |
-|      └── KYC Verification       |
-|                                  |
-|   📦 Products       ▼            |
-|                                  |
-|   🛒 Orders        [3] badge     |
-|                                  |
-|   ... more items with spacing    |
-|                                  |
-+----------------------------------+
-|   👤 User Profile                |
-+----------------------------------+
-```
+### 3. Dynamic Badge System for Sidebar
+Create a new hook to fetch all admin notification counts:
+- **Orders**: Already implemented (unread orders count) 
+- **Resellers**: New resellers with `admin_read_at = null`
+- **KYC**: Pending KYC verifications with `status = 'pending'` and `admin_read_at = null`
+- **Payouts/Commissions**: Pending payout requests with `status = 'pending'`
 
 ---
 
 ## Technical Implementation
 
-### 1. Sidebar Background Enhancement
-
-Add abstract gradient orbs/circles that animate subtly in the background:
-
-```css
-/* Abstract gradient background with animated orbs */
-.sidebar-abstract-bg {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.gradient-orb-1 {
-  position: absolute;
-  width: 200px;
-  height: 200px;
-  border-radius: 50%;
-  background: radial-gradient(circle, hsl(0 72% 51% / 0.15) 0%, transparent 70%);
-  top: 10%;
-  left: -50%;
-  animation: float 8s ease-in-out infinite;
-}
-
-.gradient-orb-2 {
-  /* Similar but different position and animation delay */
-}
-```
-
-### 2. Enhanced Menu Item Spacing
-
-Increase gaps in `SidebarMenu` and `SidebarMenuItem`:
-
-| Element | Current | New |
-|---------|---------|-----|
-| Menu items gap | `gap-1` | `gap-2` |
-| Menu button padding | `p-2` | `p-2.5` or `py-3` |
-| Sub-menu items | default | `gap-1.5` |
-
-### 3. Hover Effects on Menu Items
+### 1. New Hook: `useAdminBadges.ts`
 
 ```typescript
-// Enhanced hover classes for menu buttons
-className={cn(
-  "group/item relative overflow-hidden",
-  "transition-all duration-300 ease-out",
-  "hover:bg-sidebar-accent/80 hover:scale-[1.02]",
-  "hover:shadow-[0_0_20px_rgba(220,38,38,0.15)]", // Red glow
-  "before:absolute before:inset-0 before:opacity-0",
-  "before:bg-gradient-to-r before:from-primary/10 before:to-transparent",
-  "hover:before:opacity-100 before:transition-opacity",
-  isActive && "bg-gradient-to-r from-primary/20 to-transparent shadow-glow"
-)}
+// Centralized hook for all admin sidebar badges
+export function useAdminBadges() {
+  // Fetch unread orders count (already exists)
+  // Fetch new resellers count (admin_read_at = null)
+  // Fetch pending KYC count (status = 'pending')
+  // Fetch pending payout requests count (status = 'pending')
+}
 ```
 
-### 4. Icon Animations
+**Database Queries:**
+```sql
+-- New Resellers (unread)
+SELECT COUNT(*) FROM reseller_details WHERE admin_read_at IS NULL
+
+-- Pending KYC Documents  
+SELECT COUNT(*) FROM kyc_verifications WHERE status = 'pending' AND admin_read_at IS NULL
+
+-- Pending Payout Requests
+SELECT COUNT(*) FROM payout_requests WHERE status = 'pending'
+```
+
+### 2. Enhanced KPI Card with Staggered Animation
+
+Add new prop for animation delay and gradient accent:
 
 ```typescript
-// Icon with hover animation
-<item.icon className={cn(
-  "h-4 w-4 transition-all duration-300",
-  "group-hover/item:scale-110 group-hover/item:rotate-3",
-  "group-hover/item:text-primary"
-)} />
+// KPICard with animation
+<motion.div
+  initial={{ opacity: 0, y: 20 }}
+  animate={{ opacity: 1, y: 0 }}
+  transition={{ delay: index * 0.1, duration: 0.4 }}
+  className="kpi-card relative overflow-hidden group"
+>
+  {/* Gradient accent line at top */}
+  <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-primary via-primary/70 to-transparent" />
+  
+  {/* Card content with hover effects */}
+</motion.div>
 ```
 
-### 5. Active Item Indicator (Blinking/Pulse)
+### 3. Sidebar Badge Updates
 
-Add a pulsing indicator for active menu items:
-
+**Navigation Items with Badges:**
 ```typescript
-{isActive && (
-  <motion.div 
-    className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-8 bg-primary rounded-r-full"
-    animate={{ 
-      opacity: [1, 0.6, 1],
-      boxShadow: [
-        "0 0 8px hsl(0 72% 51% / 0.5)",
-        "0 0 15px hsl(0 72% 51% / 0.8)",
-        "0 0 8px hsl(0 72% 51% / 0.5)"
-      ]
-    }}
-    transition={{ duration: 2, repeat: Infinity }}
-  />
-)}
-```
-
-### 6. CSS Additions for Sidebar
-
-Add new keyframes and utility classes to `src/index.css`:
-
-```css
-/* Float animation for gradient orbs */
-@keyframes floatOrb {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(20px, -20px) scale(1.1); }
-}
-
-/* Glow pulse animation */
-@keyframes glowPulse {
-  0%, 100% { box-shadow: 0 0 8px hsl(0 72% 51% / 0.4); }
-  50% { box-shadow: 0 0 20px hsl(0 72% 51% / 0.6); }
-}
-
-.animate-float-orb {
-  animation: floatOrb 8s ease-in-out infinite;
-}
-
-.shadow-glow {
-  box-shadow: 0 0 15px hsl(0 72% 51% / 0.3);
-}
+const adminNav = [
+  // ...
+  { 
+    title: "Users", 
+    icon: Users,
+    items: [
+      { title: "Resellers", url: "/users/resellers", badge: "resellers" },
+      { title: "KYC Verification", url: "/kyc-verification", badge: "kyc" },
+    ]
+  },
+  { title: "Orders", url: "/orders", badge: "orders" },
+  { 
+    title: "Payouts", 
+    icon: CreditCard,
+    items: [
+      { title: "Payout Requests", url: "/payouts", badge: "payouts" },
+      // ...
+    ]
+  },
+];
 ```
 
 ---
 
-## Component Structure Changes
-
-### File: `src/components/layout/AppSidebar.tsx`
-
-**1. Add Abstract Background Component**:
-```typescript
-const AbstractBackground = () => (
-  <div className="absolute inset-0 overflow-hidden pointer-events-none">
-    {/* Gradient Orb 1 - Top Left */}
-    <div className="absolute -top-20 -left-20 w-60 h-60 rounded-full bg-gradient-radial from-primary/20 via-primary/5 to-transparent animate-float-orb" />
-    
-    {/* Gradient Orb 2 - Bottom Right */}
-    <div className="absolute -bottom-32 -right-32 w-80 h-80 rounded-full bg-gradient-radial from-primary/15 via-primary/5 to-transparent animate-float-orb" style={{ animationDelay: '-4s' }} />
-    
-    {/* Subtle line pattern */}
-    <div className="absolute inset-0 opacity-[0.02]" style={{
-      backgroundImage: 'repeating-linear-gradient(45deg, currentColor 0, currentColor 1px, transparent 0, transparent 50%)',
-      backgroundSize: '20px 20px'
-    }} />
-  </div>
-);
-```
-
-**2. Update Sidebar Structure**:
-```typescript
-<Sidebar collapsible="icon" className="border-r border-sidebar-border relative">
-  <AbstractBackground />
-  <SidebarHeader>...</SidebarHeader>
-  {/* ... rest of content with relative z-index */}
-</Sidebar>
-```
-
-**3. Enhanced Menu Button with Hover Effects**:
-- Add `group/item` class for hover targeting
-- Add gradient overlay that appears on hover
-- Add glow effect on active state
-- Scale icons slightly on hover
-
-**4. Increased Spacing**:
-- Change `SidebarMenu` gap from `gap-1` to `gap-2`
-- Add more padding to menu buttons
-
----
-
-## Files to Modify
+## Files to Create/Modify
 
 | File | Changes |
 |------|---------|
-| `src/components/layout/AppSidebar.tsx` | Add abstract background, enhance hover effects, increase spacing |
-| `src/index.css` | Add new animation keyframes for float and glow |
-| `tailwind.config.ts` | Add radial gradient and glow utilities |
+| `src/hooks/useAdminBadges.ts` | New hook - centralized badge counts for admin |
+| `src/components/dashboard/KPICard.tsx` | Add staggered animation and gradient accent |
+| `src/pages/Dashboard.tsx` | Pass animation delay index to KPI cards |
+| `src/components/layout/AppSidebar.tsx` | Use new badge hook, add badges to Users/KYC/Payouts |
 
 ---
 
-## Expected Visual Result
+## Visual Changes
 
-**Before**: Plain dark sidebar with minimal animations
+### KPI Cards Animation
+```text
+Before: All cards appear instantly
+After:  Cards animate in sequence with 0.1s delay each
 
-**After**:
-- Subtle animated gradient orbs in background (red themed)
-- More breathing room between navigation items
-- Smooth hover animations with scale and glow
-- Icons animate (slight rotate/scale) on hover
-- Active item has pulsing glow indicator
-- Professional, premium feel matching Technosters brand
+Card 1 → (0ms)   ┌──────────┐
+Card 2 → (100ms) │ fade-in  │
+Card 3 → (200ms) │ + slide  │  
+Card 4 → (300ms) └──────────┘
+
+Each card has:
+- Gradient accent line at top (red → transparent)
+- Subtle hover glow effect
+- Scale animation on hover
+```
+
+### Sidebar Badges Preview
+```text
+Navigation Menu:
+├── 📊 Dashboard
+├── 👥 Users
+│   ├── Resellers        [2] ← New unread resellers
+│   └── KYC Verification [3] ← Pending KYC documents
+├── 📦 Products
+├── 🛒 Orders            [5] ← Unread new orders
+├── 💳 Commissions
+├── 💰 Payouts
+│   ├── Payout Requests  [4] ← Pending payout requests
+│   └── Transactions
+```
 
 ---
 
-## Animation Details
+## Badge Logic Summary
 
-| Element | Animation | Duration |
-|---------|-----------|----------|
-| Gradient orbs | Float up/down | 8s infinite |
-| Menu hover | Scale + glow | 300ms |
-| Icon hover | Rotate + scale | 300ms |
-| Active indicator | Pulse glow | 2s infinite |
+| Badge | Table | Condition | When to Clear |
+|-------|-------|-----------|---------------|
+| Orders | orders | `admin_read_at IS NULL` | When admin views order |
+| Resellers | reseller_details | `admin_read_at IS NULL` | When admin views reseller |
+| KYC | kyc_verifications | `status = 'pending' AND admin_read_at IS NULL` | When admin reviews document |
+| Payouts | payout_requests | `status = 'pending'` | When admin processes request |
+
+---
+
+## CSS Animation Additions
+
+```css
+/* Staggered card animation */
+@keyframes cardSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-card-1 { animation: cardSlideUp 0.4s ease-out 0ms forwards; }
+.animate-card-2 { animation: cardSlideUp 0.4s ease-out 100ms forwards; }
+.animate-card-3 { animation: cardSlideUp 0.4s ease-out 200ms forwards; }
+.animate-card-4 { animation: cardSlideUp 0.4s ease-out 300ms forwards; }
+```
+
+---
+
+## Expected Result
+
+After implementation:
+1. Dashboard KPI cards animate in with staggered timing (100ms apart)
+2. Each card has a gradient accent line and hover effects
+3. Sidebar shows dynamic badges for:
+   - New resellers count
+   - Pending KYC documents count
+   - Unread orders count (already working)
+   - Pending payout requests count
+4. Badges pulse/animate to draw attention
+5. Navigation remains properly sticky (verify existing implementation)
 
