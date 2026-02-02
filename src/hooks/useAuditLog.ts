@@ -9,6 +9,7 @@ type ActionType =
   | "reseller_activate"
   | "reseller_deactivate"
   | "reseller_create"
+  | "validity_update"
   | "kyc_approve"
   | "kyc_reject"
   | "order_confirm"

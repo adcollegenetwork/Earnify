@@ -57,13 +57,15 @@ import {
   UserPlus,
   MapPin,
   LogIn,
-  Download
+  Download,
+  CalendarDays
 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { format } from "date-fns";
+import { format, differenceInDays } from "date-fns";
 import { logAuditEvent } from "@/hooks/useAuditLog";
+import { ValidityManageDialog } from "@/components/resellers/ValidityManageDialog";
 
 interface ResellerData {
   id: string;
@@ -80,6 +82,7 @@ interface ResellerData {
   wallet_balance: number;
   total_earnings: number;
   sales_count: number;
+  validity_expires_at: string | null;
 }
 
 export default function ResellersList() {
@@ -92,6 +95,7 @@ export default function ResellersList() {
   const [impersonatingId, setImpersonatingId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [isBulkLoading, setIsBulkLoading] = useState(false);
+  const [validityDialogReseller, setValidityDialogReseller] = useState<ResellerData | null>(null);
   const [resellerForm, setResellerForm] = useState({
     full_name: "",
     email: "",
@@ -154,6 +158,7 @@ export default function ResellersList() {
           wallet_balance: Number(details.wallet_balance) || 0,
           total_earnings: Number(details.total_earnings) || 0,
           sales_count: details.sales_count || 0,
+          validity_expires_at: details.validity_expires_at || null,
         };
       });
 
@@ -599,21 +604,22 @@ export default function ResellersList() {
                   <TableHead>Referral Code</TableHead>
                   <TableHead className="text-right">Wallet</TableHead>
                   <TableHead className="text-center">Sales</TableHead>
+                  <TableHead className="text-center">Validity</TableHead>
                   <TableHead className="text-center">KYC</TableHead>
                   <TableHead className="text-center">Status</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {isLoading ? (
+              {isLoading ? (
                   <TableRow>
-                    <TableCell colSpan={9} className="text-center py-8">
+                    <TableCell colSpan={10} className="text-center py-8">
                       <Loader2 className="h-6 w-6 animate-spin mx-auto text-muted-foreground" />
                     </TableCell>
                   </TableRow>
                 ) : filteredResellers.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={10} className="text-center py-8 text-muted-foreground">
                       No resellers found
                     </TableCell>
                   </TableRow>
@@ -683,6 +689,35 @@ export default function ResellersList() {
                         <span className="font-medium">{reseller.sales_count}</span>
                       </TableCell>
                       <TableCell className="text-center">
+                        {reseller.validity_expires_at ? (
+                          (() => {
+                            const expiryDate = new Date(reseller.validity_expires_at);
+                            const remainingDays = differenceInDays(expiryDate, new Date());
+                            const isExpired = remainingDays < 0;
+                            const isExpiringSoon = remainingDays <= 30 && remainingDays >= 0;
+                            
+                            return (
+                              <Badge
+                                variant="outline"
+                                className={cn(
+                                  "gap-1",
+                                  isExpired && "badge-destructive",
+                                  isExpiringSoon && !isExpired && "badge-warning",
+                                  !isExpired && !isExpiringSoon && "badge-success"
+                                )}
+                              >
+                                <CalendarDays className="h-3 w-3" />
+                                {isExpired ? "Expired" : `${remainingDays}d`}
+                              </Badge>
+                            );
+                          })()
+                        ) : (
+                          <Badge variant="outline" className="text-muted-foreground">
+                            Not Set
+                          </Badge>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-center">
                         <Badge
                           variant="outline"
                           className={cn(
@@ -724,6 +759,12 @@ export default function ResellersList() {
                               <Wallet className="h-4 w-4 mr-2" />
                               View Wallet
                             </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => setValidityDialogReseller(reseller)}
+                            >
+                              <CalendarDays className="h-4 w-4 mr-2" />
+                              Manage Validity
+                            </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
                               className={reseller.is_active ? "text-destructive" : "text-success"}
@@ -755,6 +796,15 @@ export default function ResellersList() {
           </div>
         </div>
       </div>
+
+      {/* Validity Management Dialog */}
+      {validityDialogReseller && (
+        <ValidityManageDialog
+          open={!!validityDialogReseller}
+          onOpenChange={(open) => !open && setValidityDialogReseller(null)}
+          reseller={validityDialogReseller}
+        />
+      )}
     </AppLayout>
   );
 }

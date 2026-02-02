@@ -5,6 +5,7 @@ import { MobileBottomNav } from "./MobileBottomNav";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { GlobalSearch } from "@/components/header/GlobalSearch";
 import { NotificationDropdown } from "@/components/header/NotificationDropdown";
+import { ValidityBadge } from "@/components/header/ValidityBadge";
 import { useAuth } from "@/lib/auth";
 import { useIsMobile } from "@/hooks/use-mobile";
 
@@ -36,6 +37,9 @@ export function AppLayout({ children, title, description, headerActions }: AppLa
               </div>
 
               <div className="flex items-center gap-1 md:gap-2">
+                {/* Reseller Validity Badge */}
+                <ValidityBadge />
+                
                 {/* Theme Toggle */}
                 <ThemeToggle />
                 
