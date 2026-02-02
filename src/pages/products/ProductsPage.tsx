@@ -286,16 +286,28 @@ export default function ProductsPage() {
               <Badge variant="secondary">{categoryCourses.length}</Badge>
             </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
               {categoryCourses.map((course) => {
                 const commissionAmount = calculateCommissionAmount(course);
                 
                 return (
                   <Card key={course.id} className="overflow-hidden hover:shadow-lg transition-shadow">
-                    <CardHeader className="pb-3">
-                      {/* Tags at the top */}
+                    {/* Square Product Image with Tags */}
+                    <div className="relative aspect-square bg-muted">
+                      {course.thumbnail_url ? (
+                        <img 
+                          src={course.thumbnail_url} 
+                          alt={course.name}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center">
+                          <Package className="h-16 w-16 text-muted-foreground/30" />
+                        </div>
+                      )}
+                      {/* Tags overlay on image */}
                       {course.tags.length > 0 && (
-                        <div className="flex flex-wrap gap-1.5 mb-3">
+                        <div className="absolute top-2 left-2 flex flex-wrap gap-1.5 max-w-[calc(100%-16px)]">
                           {course.tags.map((tag) => (
                             <ProductTagBadge
                               key={tag.id}
@@ -308,29 +320,17 @@ export default function ProductsPage() {
                           ))}
                         </div>
                       )}
-                      <div className="flex items-start gap-3">
-                        {course.thumbnail_url ? (
-                          <img 
-                            src={course.thumbnail_url} 
-                            alt={course.name}
-                            className="h-12 w-12 rounded-lg object-cover flex-shrink-0"
-                          />
-                        ) : (
-                          <div className="h-12 w-12 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
-                            <Package className="h-6 w-6 text-primary" />
-                          </div>
-                        )}
-                        <div className="flex-1 min-w-0">
-                          <CardTitle className="text-base line-clamp-2">{course.name}</CardTitle>
-                          {course.description && (
-                            <p className="text-sm text-muted-foreground line-clamp-2 mt-1">
-                              {course.description}
-                            </p>
-                          )}
-                        </div>
-                      </div>
+                    </div>
+                    
+                    <CardHeader className="pb-2 pt-3">
+                      <CardTitle className="text-base line-clamp-2">{course.name}</CardTitle>
+                      {course.description && (
+                        <p className="text-sm text-muted-foreground line-clamp-2 mt-1">
+                          {course.description}
+                        </p>
+                      )}
                     </CardHeader>
-                    <CardContent className="pt-0">
+                    <CardContent className="pt-0 pb-4">
                       <div className="space-y-3">
                         {/* Price */}
                         <div className="flex items-center justify-between">

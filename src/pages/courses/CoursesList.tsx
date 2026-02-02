@@ -387,16 +387,22 @@ export default function CoursesList() {
               <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle>Add New Product</DialogTitle>
-                  <DialogDescription>Create a new product for resellers to sell</DialogDescription>
+                  <DialogDescription>Create a new product for resellers to sell. Image is required.</DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4 py-4">
-                  {/* Product Image */}
+                  {/* Product Image - Required */}
                   <div className="space-y-2">
-                    <Label>Product Image</Label>
+                    <Label className="flex items-center gap-1">
+                      Product Image
+                      <span className="text-destructive">*</span>
+                    </Label>
                     <ProductImageUpload
                       value={formData.thumbnail_url}
                       onChange={(url) => setFormData({ ...formData, thumbnail_url: url })}
                     />
+                    <p className="text-xs text-muted-foreground">
+                      Upload a square image (500×500px recommended)
+                    </p>
                   </div>
                   
                   <div className="space-y-2">
@@ -532,7 +538,7 @@ export default function CoursesList() {
                   <Button variant="outline" onClick={() => { setIsAddOpen(false); resetForm(); }}>Cancel</Button>
                   <Button 
                     onClick={() => createCourse.mutate(formData)} 
-                    disabled={!formData.name || !formData.price || createCourse.isPending}
+                    disabled={!formData.name || !formData.price || !formData.thumbnail_url || createCourse.isPending}
                   >
                     {createCourse.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
                     Create Product
@@ -585,29 +591,29 @@ export default function CoursesList() {
                   </TableCell>
                 </TableRow>
               ) : (
-                filteredCourses?.map((course) => (
-                  <TableRow key={course.id}>
-                    <TableCell>
-                      <div className="flex items-center gap-3">
-                        {course.thumbnail_url ? (
-                          <img 
-                            src={course.thumbnail_url} 
-                            alt={course.name}
-                            className="h-10 w-10 rounded-lg object-cover"
-                          />
-                        ) : (
-                          <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                            <Package className="h-5 w-5 text-primary" />
-                          </div>
-                        )}
-                        <div>
-                          <p className="font-medium">{course.name}</p>
-                          {course.description && (
-                            <p className="text-sm text-muted-foreground line-clamp-1">{course.description}</p>
+                  filteredCourses?.map((course) => (
+                    <TableRow key={course.id}>
+                      <TableCell>
+                        <div className="flex items-center gap-3">
+                          {course.thumbnail_url ? (
+                            <img 
+                              src={course.thumbnail_url} 
+                              alt={course.name}
+                              className="h-12 w-12 rounded-lg object-cover flex-shrink-0"
+                            />
+                          ) : (
+                            <div className="h-12 w-12 rounded-lg bg-muted flex items-center justify-center flex-shrink-0">
+                              <Package className="h-5 w-5 text-muted-foreground" />
+                            </div>
                           )}
+                          <div>
+                            <p className="font-medium">{course.name}</p>
+                            {course.description && (
+                              <p className="text-sm text-muted-foreground line-clamp-1">{course.description}</p>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    </TableCell>
+                      </TableCell>
                     <TableCell>
                       {course.category?.name ? (
                         <Badge variant="outline">{course.category.name}</Badge>
@@ -686,16 +692,22 @@ export default function CoursesList() {
           <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Edit Product</DialogTitle>
-              <DialogDescription>Update product details</DialogDescription>
+              <DialogDescription>Update product details. Image is required.</DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-4">
-              {/* Product Image */}
+              {/* Product Image - Required */}
               <div className="space-y-2">
-                <Label>Product Image</Label>
+                <Label className="flex items-center gap-1">
+                  Product Image
+                  <span className="text-destructive">*</span>
+                </Label>
                 <ProductImageUpload
                   value={formData.thumbnail_url}
                   onChange={(url) => setFormData({ ...formData, thumbnail_url: url })}
                 />
+                <p className="text-xs text-muted-foreground">
+                  Upload a square image (500×500px recommended)
+                </p>
               </div>
               
               <div className="space-y-2">
@@ -824,7 +836,7 @@ export default function CoursesList() {
               <Button variant="outline" onClick={() => { setIsEditOpen(false); resetForm(); }}>Cancel</Button>
               <Button
                 onClick={() => selectedCourse && updateCourse.mutate({ id: selectedCourse.id, data: formData })}
-                disabled={!formData.name || !formData.price}
+                disabled={!formData.name || !formData.price || !formData.thumbnail_url}
               >
                 Save Changes
               </Button>

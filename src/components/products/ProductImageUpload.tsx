@@ -88,7 +88,7 @@ export function ProductImageUpload({ value, onChange, className }: ProductImageU
   return (
     <div className={cn("space-y-2", className)}>
       {value ? (
-        <div className="relative w-full aspect-video rounded-lg overflow-hidden border border-border bg-muted">
+        <div className="relative w-full aspect-square rounded-lg overflow-hidden border border-border bg-muted">
           <img
             src={value}
             alt="Product preview"
@@ -111,7 +111,7 @@ export function ProductImageUpload({ value, onChange, className }: ProductImageU
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           className={cn(
-            "flex flex-col items-center justify-center w-full aspect-video rounded-lg border-2 border-dashed cursor-pointer transition-colors",
+            "flex flex-col items-center justify-center w-full aspect-square rounded-lg border-2 border-dashed cursor-pointer transition-colors",
             isDragOver
               ? "border-primary bg-primary/5"
               : "border-border hover:border-primary/50 hover:bg-muted/50"
@@ -132,7 +132,7 @@ export function ProductImageUpload({ value, onChange, className }: ProductImageU
                   Drop image here or click to upload
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">
-                  PNG, JPG up to 5MB
+                  500×500px recommended (1:1 ratio)
                 </p>
               </div>
             </div>
