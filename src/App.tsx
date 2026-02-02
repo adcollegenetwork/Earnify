@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { ImpersonationBanner } from "@/components/layout/ImpersonationBanner";
 import { OnboardingWizard } from "@/components/onboarding/OnboardingWizard";
+import { KYCApprovalCelebration } from "@/components/kyc/KYCApprovalCelebration";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
 import ResellersList from "./pages/users/ResellersList";
@@ -95,6 +96,7 @@ const App = () => (
         <AuthProvider>
           <ImpersonationBanner />
           <OnboardingWizard />
+          <KYCApprovalCelebration />
           <AppRoutes />
         </AuthProvider>
       </BrowserRouter>

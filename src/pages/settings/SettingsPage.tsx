@@ -28,10 +28,13 @@ import {
   Globe,
   Shield,
   ShieldCheck,
+  Brush,
 } from "lucide-react";
 import { toast } from "sonner";
 import { SecurityTab } from "@/components/settings/SecurityTab";
 import { PrivacyTab } from "@/components/settings/PrivacyTab";
+import { BrandingTab } from "@/components/settings/BrandingTab";
+import { useAuth } from "@/lib/auth";
 
 interface SettingValue {
   key: string;
@@ -693,6 +696,7 @@ export default function SettingsPage() {
   };
 
   const getSetting = (key: string) => settings[key] || "";
+  const { isAdmin } = useAuth();
 
   return (
     <AppLayout
@@ -718,6 +722,12 @@ export default function SettingsPage() {
             <TabsTrigger value="payout">Payout</TabsTrigger>
             <TabsTrigger value="notifications">Notifications</TabsTrigger>
             <TabsTrigger value="appearance">Appearance</TabsTrigger>
+            {isAdmin && (
+              <TabsTrigger value="branding" className="flex items-center gap-1">
+                <Brush className="h-3.5 w-3.5" />
+                Branding
+              </TabsTrigger>
+            )}
             <TabsTrigger value="security" className="flex items-center gap-1">
               <Shield className="h-3.5 w-3.5" />
               Security
@@ -833,6 +843,7 @@ export default function SettingsPage() {
 
           <NotificationsTab settings={settings} handleChange={handleChange} />
           <AppearanceTab />
+          {isAdmin && <BrandingTab />}
           <SecurityTab />
           <PrivacyTab />
         </Tabs>
