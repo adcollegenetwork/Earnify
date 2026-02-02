@@ -7,7 +7,9 @@ import { RevenueChart } from "@/components/dashboard/RevenueChart";
 import { RecentActivity } from "@/components/dashboard/RecentActivity";
 import { TopPerformers } from "@/components/dashboard/TopPerformers";
 import { QuickActions } from "@/components/dashboard/QuickActions";
-import { KPISkeleton, ChartSkeleton, ListSkeleton } from "@/components/ui/data-skeleton";
+import { CommissionCalculator } from "@/components/dashboard/CommissionCalculator";
+import { ResellerLeaderboard } from "@/components/dashboard/ResellerLeaderboard";
+import { KPISkeleton } from "@/components/ui/data-skeleton";
 import { 
   IndianRupee, 
   ShoppingCart, 
@@ -139,13 +141,21 @@ export default function Dashboard() {
         {/* Quick Actions */}
         <QuickActions />
 
+        {/* Commission Calculator for Resellers */}
+        {isReseller && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <CommissionCalculator />
+            <ResellerLeaderboard />
+          </div>
+        )}
+
         {/* Charts and Activity */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2">
             <RevenueChart />
           </div>
           <div className="lg:col-span-1">
-            <TopPerformers />
+            {isAdmin ? <ResellerLeaderboard /> : <TopPerformers />}
           </div>
         </div>
 

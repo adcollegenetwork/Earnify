@@ -78,12 +78,30 @@
 
 ---
 
-## Phase 4: New Features (NEXT)
+## ✅ Phase 4: New Features (COMPLETED)
 
-1. Commission calculator
-2. Reseller leaderboard
-3. Onboarding wizard
-4. Advanced analytics
+### 1. ✅ Commission Calculator - DONE
+- Created `CommissionCalculator.tsx` component
+- Product selection dropdown with prices
+- Quantity input for bulk calculations
+- Shows: Sale Price, Per Sale Commission, Total Earnings
+- Displays commission type (percentage/fixed)
+
+### 2. ✅ Reseller Leaderboard - DONE
+- Created `ResellerLeaderboard.tsx` component
+- Top 10 resellers ranked by total sales
+- Gold/Silver/Bronze badges for top 3
+- Crown, Medal, Award icons for top performers
+- Shows sales count and revenue per reseller
+
+---
+
+## Phase 5: Advanced Features (NEXT)
+
+1. Onboarding wizard for new resellers
+2. Advanced analytics with trends
+3. Export data functionality
+4. Bulk actions for admins
 
 ---
 
@@ -97,5 +115,7 @@
 | KYC Document Upload | ✅ Done |
 | Mobile Responsiveness | ✅ Done |
 | UX Improvements | ✅ Done |
-| New Features | 📋 Planned |
+| Commission Calculator | ✅ Done |
+| Reseller Leaderboard | ✅ Done |
+| Advanced Features | 📋 Planned |
 
