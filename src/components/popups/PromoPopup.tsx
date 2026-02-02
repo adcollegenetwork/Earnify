@@ -8,6 +8,13 @@ import {
   DialogContent,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+} from "@/components/ui/carousel";
 import { X, Sparkles, PartyPopper } from "lucide-react";
 import confetti from "canvas-confetti";
 import { motion, AnimatePresence } from "framer-motion";
@@ -142,18 +149,45 @@ export function PromoPopup() {
           <X className="h-4 w-4" />
         </Button>
 
-        {/* Image */}
+        {/* Image(s) - Carousel if secondary image exists */}
         {currentPopup.image_url && (
-          <div className="relative aspect-video w-full overflow-hidden bg-muted">
-            <img
-              src={currentPopup.image_url}
-              alt={currentPopup.name}
-              className="w-full h-full object-cover"
-            />
-            {currentPopup.show_effects && (
-              <div className="absolute inset-0 bg-gradient-to-t from-background/80 to-transparent" />
-            )}
-          </div>
+          currentPopup.secondary_image_url ? (
+            <Carousel className="w-full">
+              <CarouselContent>
+                <CarouselItem>
+                  <div className="relative aspect-video w-full overflow-hidden bg-muted">
+                    <img
+                      src={currentPopup.image_url}
+                      alt={currentPopup.name}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                </CarouselItem>
+                <CarouselItem>
+                  <div className="relative aspect-video w-full overflow-hidden bg-muted">
+                    <img
+                      src={currentPopup.secondary_image_url}
+                      alt={`${currentPopup.name} - 2`}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                </CarouselItem>
+              </CarouselContent>
+              <CarouselPrevious className="left-2" />
+              <CarouselNext className="right-2" />
+            </Carousel>
+          ) : (
+            <div className="relative aspect-video w-full overflow-hidden bg-muted">
+              <img
+                src={currentPopup.image_url}
+                alt={currentPopup.name}
+                className="w-full h-full object-cover"
+              />
+              {currentPopup.show_effects && (
+                <div className="absolute inset-0 bg-gradient-to-t from-background/80 to-transparent" />
+              )}
+            </div>
+          )
         )}
 
         {/* Content */}

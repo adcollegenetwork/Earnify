@@ -8,6 +8,7 @@ export interface ActivePopup {
   body: string;
   subject: string | null;
   image_url: string | null;
+  secondary_image_url: string | null;
   popup_duration: number;
   notification_type: string;
   show_effects: boolean;
@@ -16,8 +17,23 @@ export interface ActivePopup {
 export function useActivePopups() {
   const { user, isReseller } = useAuth();
 
+  // Fetch user's location for targeting
+  const { data: userLocation } = useQuery({
+    queryKey: ["user-location", user?.id],
+    queryFn: async () => {
+      if (!user?.id) return null;
+      const { data } = await supabase
+        .from("reseller_details")
+        .select("state, pincode")
+        .eq("user_id", user.id)
+        .single();
+      return data;
+    },
+    enabled: !!user?.id && isReseller,
+  });
+
   return useQuery({
-    queryKey: ["active-popups", user?.id],
+    queryKey: ["active-popups", user?.id, userLocation?.state, userLocation?.pincode],
     queryFn: async (): Promise<ActivePopup[]> => {
       if (!user?.id) return [];
 
@@ -26,7 +42,7 @@ export function useActivePopups() {
       // Get active popup templates
       const { data: templates, error: templatesError } = await supabase
         .from("notification_templates")
-        .select("id, name, body, subject, image_url, popup_duration, notification_type, show_effects, display_start, display_end")
+        .select("id, name, body, subject, image_url, secondary_image_url, popup_duration, notification_type, show_effects, display_start, display_end, target_states, target_pincodes")
         .eq("channel", "popup")
         .eq("is_active", true);
 
@@ -34,13 +50,28 @@ export function useActivePopups() {
       if (!templates || templates.length === 0) return [];
 
       // Filter by date range
-      const activeTemplates = templates.filter((t) => {
+      const dateFiltered = templates.filter((t) => {
         const startValid = !t.display_start || t.display_start <= today;
         const endValid = !t.display_end || t.display_end >= today;
         return startValid && endValid;
       });
 
-      if (activeTemplates.length === 0) return [];
+      // Filter by location targeting
+      const locationFiltered = dateFiltered.filter((t) => {
+        // If no target states specified (null or empty), show to all
+        const stateMatch = !t.target_states || 
+          t.target_states.length === 0 || 
+          (userLocation?.state && t.target_states.includes(userLocation.state));
+        
+        // If no target pincodes specified (null or empty), show to all
+        const pincodeMatch = !t.target_pincodes || 
+          t.target_pincodes.length === 0 || 
+          (userLocation?.pincode && t.target_pincodes.includes(userLocation.pincode));
+        
+        return stateMatch && pincodeMatch;
+      });
+
+      if (locationFiltered.length === 0) return [];
 
       // Get today's dismissals
       const { data: dismissals } = await supabase
@@ -52,7 +83,7 @@ export function useActivePopups() {
       const dismissedIds = new Set(dismissals?.map((d) => d.template_id) || []);
 
       // Filter out dismissed popups
-      const undismissedPopups = activeTemplates.filter(
+      const undismissedPopups = locationFiltered.filter(
         (t) => !dismissedIds.has(t.id)
       );
 
@@ -62,6 +93,7 @@ export function useActivePopups() {
         body: t.body,
         subject: t.subject,
         image_url: t.image_url,
+        secondary_image_url: t.secondary_image_url,
         popup_duration: t.popup_duration || 5,
         notification_type: t.notification_type || "standard",
         show_effects: t.show_effects || false,

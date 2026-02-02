@@ -7,6 +7,8 @@ export interface AdminBadges {
   resellers: number;
   kyc: number;
   payouts: number;
+  support: number;
+  notifications: number;
 }
 
 export function useAdminBadges() {
@@ -16,7 +18,7 @@ export function useAdminBadges() {
     queryKey: ["admin-badges", user?.id],
     queryFn: async (): Promise<AdminBadges> => {
       // Fetch all badge counts in parallel
-      const [ordersResult, resellersResult, kycResult, payoutsResult] = await Promise.all([
+      const [ordersResult, resellersResult, kycResult, payoutsResult, supportResult, notificationsResult] = await Promise.all([
         // Unread orders (admin_read_at IS NULL)
         supabase
           .from("orders")
@@ -41,6 +43,20 @@ export function useAdminBadges() {
           .from("payout_requests")
           .select("id", { count: "exact", head: true })
           .eq("status", "pending"),
+        
+        // Unread support tickets (admin_read_at IS NULL AND status is open/in_progress)
+        supabase
+          .from("support_tickets")
+          .select("id", { count: "exact", head: true })
+          .is("admin_read_at", null)
+          .in("status", ["open", "in_progress"]),
+        
+        // Active popup notifications (channel = popup, is_active = true)
+        supabase
+          .from("notification_templates")
+          .select("id", { count: "exact", head: true })
+          .eq("channel", "popup")
+          .eq("is_active", true),
       ]);
 
       return {
@@ -48,6 +64,8 @@ export function useAdminBadges() {
         resellers: resellersResult.count || 0,
         kyc: kycResult.count || 0,
         payouts: payoutsResult.count || 0,
+        support: supportResult.count || 0,
+        notifications: notificationsResult.count || 0,
       };
     },
     enabled: !!user && isAdmin,
@@ -55,7 +73,7 @@ export function useAdminBadges() {
   });
 
   return {
-    badges: badges || { orders: 0, resellers: 0, kyc: 0, payouts: 0 },
+    badges: badges || { orders: 0, resellers: 0, kyc: 0, payouts: 0, support: 0, notifications: 0 },
     isLoading,
   };
 }
