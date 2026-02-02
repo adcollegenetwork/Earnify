@@ -1,10 +1,9 @@
 import { ReactNode } from "react";
 import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar";
 import { AppSidebar } from "./AppSidebar";
-import { Bell, Search } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { GlobalSearch } from "@/components/header/GlobalSearch";
+import { NotificationDropdown } from "@/components/header/NotificationDropdown";
 import { useAuth } from "@/lib/auth";
 
 interface AppLayoutProps {
@@ -26,15 +25,9 @@ export function AppLayout({ children, title, description }: AppLayoutProps) {
             <div className="flex h-full items-center gap-4 px-4 lg:px-6">
               <SidebarTrigger className="-ml-2" />
               
-              {/* Search */}
+              {/* Global Search */}
               <div className="flex-1 max-w-md">
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input 
-                    placeholder="Search orders, users..." 
-                    className="pl-9 h-9 bg-muted/50 border-0 focus-visible:ring-1"
-                  />
-                </div>
+                <GlobalSearch />
               </div>
 
               <div className="flex items-center gap-2">
@@ -42,12 +35,7 @@ export function AppLayout({ children, title, description }: AppLayoutProps) {
                 <ThemeToggle />
                 
                 {/* Notifications */}
-                <Button variant="ghost" size="icon" className="relative">
-                  <Bell className="h-5 w-5" />
-                  <span className="absolute -top-0.5 -right-0.5 h-4 w-4 rounded-full bg-destructive text-[10px] font-medium text-destructive-foreground flex items-center justify-center">
-                    3
-                  </span>
-                </Button>
+                <NotificationDropdown />
               </div>
             </div>
           </header>

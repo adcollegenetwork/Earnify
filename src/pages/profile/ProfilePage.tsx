@@ -10,10 +10,9 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { KYCDocumentUpload } from "@/components/profile/KYCDocumentUpload";
 import {
   User,
-  Mail,
-  Phone,
   Save,
   Shield,
   Calendar,
@@ -22,7 +21,7 @@ import { format } from "date-fns";
 import { toast } from "sonner";
 
 export default function ProfilePage() {
-  const { user, profile, role } = useAuth();
+  const { user, profile, role, isReseller } = useAuth();
   const queryClient = useQueryClient();
   const [formData, setFormData] = useState({
     full_name: "",
@@ -212,6 +211,9 @@ export default function ProfilePage() {
             </div>
           </CardContent>
         </Card>
+
+        {/* KYC Document Upload - Only for Resellers */}
+        {isReseller && <KYCDocumentUpload />}
       </div>
     </AppLayout>
   );
