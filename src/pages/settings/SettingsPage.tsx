@@ -8,6 +8,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
+import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useTheme } from "next-themes";
 import {
   Settings,
   Clock,
@@ -15,6 +18,12 @@ import {
   Building2,
   Mail,
   Save,
+  Bell,
+  Palette,
+  Sun,
+  Moon,
+  Monitor,
+  Layout,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -23,6 +32,228 @@ interface SettingValue {
   value: string;
   description: string;
   category: string;
+}
+
+// Notifications Tab Component
+function NotificationsTab({ 
+  settings, 
+  handleChange 
+}: { 
+  settings: Record<string, string>; 
+  handleChange: (key: string, value: string) => void;
+}) {
+  const getBoolean = (key: string) => settings[key] === "true";
+
+  return (
+    <TabsContent value="notifications">
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Bell className="h-5 w-5" />
+            Email Notifications
+          </CardTitle>
+          <CardDescription>
+            Configure which email notifications you want to receive
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="space-y-0.5">
+                <Label className="text-base">Order Confirmations</Label>
+                <p className="text-sm text-muted-foreground">
+                  Receive email when a new order is placed
+                </p>
+              </div>
+              <Switch
+                checked={getBoolean("notify_order_confirmation")}
+                onCheckedChange={(checked) => 
+                  handleChange("notify_order_confirmation", String(checked))
+                }
+              />
+            </div>
+            
+            <Separator />
+            
+            <div className="flex items-center justify-between">
+              <div className="space-y-0.5">
+                <Label className="text-base">Commission Approvals</Label>
+                <p className="text-sm text-muted-foreground">
+                  Receive email when your commission is approved
+                </p>
+              </div>
+              <Switch
+                checked={getBoolean("notify_commission_approved")}
+                onCheckedChange={(checked) => 
+                  handleChange("notify_commission_approved", String(checked))
+                }
+              />
+            </div>
+            
+            <Separator />
+            
+            <div className="flex items-center justify-between">
+              <div className="space-y-0.5">
+                <Label className="text-base">Payout Updates</Label>
+                <p className="text-sm text-muted-foreground">
+                  Receive email when payout status changes
+                </p>
+              </div>
+              <Switch
+                checked={getBoolean("notify_payout_updates")}
+                onCheckedChange={(checked) => 
+                  handleChange("notify_payout_updates", String(checked))
+                }
+              />
+            </div>
+            
+            <Separator />
+            
+            <div className="flex items-center justify-between">
+              <div className="space-y-0.5">
+                <Label className="text-base">KYC Status Updates</Label>
+                <p className="text-sm text-muted-foreground">
+                  Receive email when KYC verification status changes
+                </p>
+              </div>
+              <Switch
+                checked={getBoolean("notify_kyc_updates")}
+                onCheckedChange={(checked) => 
+                  handleChange("notify_kyc_updates", String(checked))
+                }
+              />
+            </div>
+            
+            <Separator />
+            
+            <div className="flex items-center justify-between">
+              <div className="space-y-0.5">
+                <Label className="text-base">Weekly Summary</Label>
+                <p className="text-sm text-muted-foreground">
+                  Receive weekly performance summary email
+                </p>
+              </div>
+              <Switch
+                checked={getBoolean("notify_weekly_summary")}
+                onCheckedChange={(checked) => 
+                  handleChange("notify_weekly_summary", String(checked))
+                }
+              />
+            </div>
+            
+            <Separator />
+            
+            <div className="flex items-center justify-between">
+              <div className="space-y-0.5">
+                <Label className="text-base">Marketing & Announcements</Label>
+                <p className="text-sm text-muted-foreground">
+                  Receive emails about new products and promotions
+                </p>
+              </div>
+              <Switch
+                checked={getBoolean("notify_marketing")}
+                onCheckedChange={(checked) => 
+                  handleChange("notify_marketing", String(checked))
+                }
+              />
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </TabsContent>
+  );
+}
+
+// Appearance Tab Component
+function AppearanceTab() {
+  const { theme, setTheme } = useTheme();
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    return localStorage.getItem("sidebar-collapsed") === "true";
+  });
+
+  const handleSidebarChange = (collapsed: boolean) => {
+    setSidebarCollapsed(collapsed);
+    localStorage.setItem("sidebar-collapsed", String(collapsed));
+  };
+
+  return (
+    <TabsContent value="appearance">
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Palette className="h-5 w-5" />
+            Appearance Settings
+          </CardTitle>
+          <CardDescription>
+            Customize the look and feel of the application
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          {/* Theme Selection */}
+          <div className="space-y-3">
+            <Label className="text-base">Theme</Label>
+            <p className="text-sm text-muted-foreground">
+              Choose your preferred color theme
+            </p>
+            <div className="grid grid-cols-3 gap-3">
+              <Button
+                variant={theme === "light" ? "default" : "outline"}
+                className="flex flex-col gap-2 h-auto py-4"
+                onClick={() => setTheme("light")}
+              >
+                <Sun className="h-5 w-5" />
+                <span>Light</span>
+              </Button>
+              <Button
+                variant={theme === "dark" ? "default" : "outline"}
+                className="flex flex-col gap-2 h-auto py-4"
+                onClick={() => setTheme("dark")}
+              >
+                <Moon className="h-5 w-5" />
+                <span>Dark</span>
+              </Button>
+              <Button
+                variant={theme === "system" ? "default" : "outline"}
+                className="flex flex-col gap-2 h-auto py-4"
+                onClick={() => setTheme("system")}
+              >
+                <Monitor className="h-5 w-5" />
+                <span>System</span>
+              </Button>
+            </div>
+          </div>
+
+          <Separator />
+
+          {/* Layout Options */}
+          <div className="space-y-4">
+            <div>
+              <Label className="text-base">Layout</Label>
+              <p className="text-sm text-muted-foreground">
+                Customize the application layout
+              </p>
+            </div>
+            
+            <div className="flex items-center justify-between">
+              <div className="space-y-0.5">
+                <Label className="flex items-center gap-2">
+                  <Layout className="h-4 w-4" />
+                  Compact Sidebar
+                </Label>
+                <p className="text-sm text-muted-foreground">
+                  Use a smaller sidebar by default
+                </p>
+              </div>
+              <Switch
+                checked={sidebarCollapsed}
+                onCheckedChange={handleSidebarChange}
+              />
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </TabsContent>
+  );
 }
 
 export default function SettingsPage() {
@@ -107,9 +338,11 @@ export default function SettingsPage() {
         </div>
 
         <Tabs defaultValue="general" className="space-y-4">
-          <TabsList>
+          <TabsList className="flex-wrap h-auto gap-1">
             <TabsTrigger value="general">General</TabsTrigger>
             <TabsTrigger value="payout">Payout</TabsTrigger>
+            <TabsTrigger value="notifications">Notifications</TabsTrigger>
+            <TabsTrigger value="appearance">Appearance</TabsTrigger>
           </TabsList>
 
           <TabsContent value="general">
@@ -210,6 +443,9 @@ export default function SettingsPage() {
               </CardContent>
             </Card>
           </TabsContent>
+
+          <NotificationsTab settings={settings} handleChange={handleChange} />
+          <AppearanceTab />
         </Tabs>
 
         {/* Info Card */}
