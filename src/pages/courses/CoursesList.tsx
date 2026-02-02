@@ -39,19 +39,23 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Checkbox } from "@/components/ui/checkbox";
+import { ProductImageUpload } from "@/components/products/ProductImageUpload";
+import { ProductTagBadge } from "@/components/products/ProductTagBadge";
 import { 
   Plus, 
   Search, 
   MoreHorizontal, 
   Pencil, 
   Trash2, 
-  GraduationCap,
+  Package,
   IndianRupee,
   Percent,
   Eye,
   EyeOff,
   FolderPlus,
-  Loader2
+  Loader2,
+  ImageIcon
 } from "lucide-react";
 import { format } from "date-fns";
 
@@ -77,13 +81,26 @@ interface Category {
   is_active: boolean;
 }
 
+interface ProductTag {
+  id: string;
+  name: string;
+  badge_color: string;
+  badge_text_color: string;
+  discount_percentage: number | null;
+}
+
+interface CourseTag {
+  tag_id: string;
+  tag: ProductTag;
+}
+
 export default function CoursesList() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isCategoryOpen, setIsCategoryOpen] = useState(false);
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
-const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState({
     name: "",
     description: "",
     price: "",
@@ -92,6 +109,8 @@ const [formData, setFormData] = useState({
     is_active: true,
     commission_type: "percentage" as "percentage" | "fixed",
     commission_value: "",
+    thumbnail_url: null as string | null,
+    selectedTags: [] as string[],
   });
   const [categoryForm, setCategoryForm] = useState({ name: "", description: "" });
   const { toast } = useToast();
@@ -133,6 +152,7 @@ const [formData, setFormData] = useState({
         is_active: data.is_active,
         commission_type: data.commission_type,
         commission_value: data.commission_value ? parseFloat(data.commission_value) : 0,
+        thumbnail_url: data.thumbnail_url,
       });
       if (error) throw error;
     },
@@ -141,10 +161,10 @@ const [formData, setFormData] = useState({
       queryClient.invalidateQueries({ queryKey: ["reseller-products"] });
       setIsAddOpen(false);
       resetForm();
-      toast({ title: "Course created successfully" });
+      toast({ title: "Product created successfully" });
     },
     onError: (error) => {
-      toast({ title: "Error creating course", description: error.message, variant: "destructive" });
+      toast({ title: "Error creating product", description: error.message, variant: "destructive" });
     },
   });
 
@@ -161,19 +181,21 @@ const [formData, setFormData] = useState({
           is_active: data.is_active,
           commission_type: data.commission_type,
           commission_value: data.commission_value ? parseFloat(data.commission_value) : 0,
+          thumbnail_url: data.thumbnail_url,
         })
         .eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["courses"] });
+      queryClient.invalidateQueries({ queryKey: ["reseller-products"] });
       setIsEditOpen(false);
       setSelectedCourse(null);
       resetForm();
-      toast({ title: "Course updated successfully" });
+      toast({ title: "Product updated successfully" });
     },
     onError: (error) => {
-      toast({ title: "Error updating course", description: error.message, variant: "destructive" });
+      toast({ title: "Error updating product", description: error.message, variant: "destructive" });
     },
   });
 
@@ -184,10 +206,11 @@ const [formData, setFormData] = useState({
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["courses"] });
-      toast({ title: "Course deleted successfully" });
+      queryClient.invalidateQueries({ queryKey: ["reseller-products"] });
+      toast({ title: "Product deleted successfully" });
     },
     onError: (error) => {
-      toast({ title: "Error deleting course", description: error.message, variant: "destructive" });
+      toast({ title: "Error deleting product", description: error.message, variant: "destructive" });
     },
   });
 
@@ -220,7 +243,8 @@ const [formData, setFormData] = useState({
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["courses"] });
-      toast({ title: "Course status updated" });
+      queryClient.invalidateQueries({ queryKey: ["reseller-products"] });
+      toast({ title: "Product status updated" });
     },
   });
 
@@ -234,6 +258,8 @@ const [formData, setFormData] = useState({
       is_active: true,
       commission_type: "percentage",
       commission_value: "",
+      thumbnail_url: null,
+      selectedTags: [],
     });
   };
 
@@ -248,6 +274,8 @@ const [formData, setFormData] = useState({
       is_active: course.is_active,
       commission_type: (course.commission_type as "percentage" | "fixed") || "percentage",
       commission_value: course.commission_value?.toString() || "",
+      thumbnail_url: course.thumbnail_url,
+      selectedTags: [],
     });
     setIsEditOpen(true);
   };
@@ -263,8 +291,8 @@ const [formData, setFormData] = useState({
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-foreground">Courses</h1>
-            <p className="text-muted-foreground">Manage your course catalog and pricing</p>
+            <h1 className="text-2xl font-bold text-foreground">Products</h1>
+            <p className="text-muted-foreground">Manage your product catalog and pricing</p>
           </div>
           <div className="flex gap-2">
             <Dialog open={isCategoryOpen} onOpenChange={setIsCategoryOpen}>
@@ -277,7 +305,7 @@ const [formData, setFormData] = useState({
               <DialogContent>
                 <DialogHeader>
                   <DialogTitle>Add Category</DialogTitle>
-                  <DialogDescription>Create a new course category</DialogDescription>
+                  <DialogDescription>Create a new product category</DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4 py-4">
                   <div className="space-y-2">
@@ -310,17 +338,26 @@ const [formData, setFormData] = useState({
               <DialogTrigger asChild>
                 <Button>
                   <Plus className="h-4 w-4 mr-2" />
-                  Add Course
+                  Add Product
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-md">
+              <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
-                  <DialogTitle>Add New Course</DialogTitle>
-                  <DialogDescription>Create a new course for resellers to sell</DialogDescription>
+                  <DialogTitle>Add New Product</DialogTitle>
+                  <DialogDescription>Create a new product for resellers to sell</DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4 py-4">
+                  {/* Product Image */}
                   <div className="space-y-2">
-                    <Label>Course Name</Label>
+                    <Label>Product Image</Label>
+                    <ProductImageUpload
+                      value={formData.thumbnail_url}
+                      onChange={(url) => setFormData({ ...formData, thumbnail_url: url })}
+                    />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label>Product Name</Label>
                     <Input
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
@@ -404,7 +441,7 @@ const [formData, setFormData] = useState({
                         placeholder={formData.commission_type === "percentage" ? "e.g., 10" : "e.g., 500"}
                       />
                       <p className="text-xs text-muted-foreground">
-                        Amount the reseller will receive for each sale of this course
+                        Amount the reseller will receive for each sale of this product
                       </p>
                     </div>
                   </div>
@@ -416,7 +453,7 @@ const [formData, setFormData] = useState({
                     disabled={!formData.name || !formData.price || createCourse.isPending}
                   >
                     {createCourse.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                    Create Course
+                    Create Product
                   </Button>
                 </DialogFooter>
               </DialogContent>
@@ -429,7 +466,7 @@ const [formData, setFormData] = useState({
           <div className="relative flex-1 max-w-sm">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Search courses..."
+              placeholder="Search products..."
               className="pl-9"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -442,7 +479,7 @@ const [formData, setFormData] = useState({
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Course</TableHead>
+                <TableHead>Product</TableHead>
                 <TableHead>Category</TableHead>
                 <TableHead>Price</TableHead>
                 <TableHead>Status</TableHead>
@@ -462,7 +499,7 @@ const [formData, setFormData] = useState({
               ) : filteredCourses?.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={6} className="text-center py-10 text-muted-foreground">
-                    No courses found
+                    No products found
                   </TableCell>
                 </TableRow>
               ) : (
@@ -470,9 +507,17 @@ const [formData, setFormData] = useState({
                   <TableRow key={course.id}>
                     <TableCell>
                       <div className="flex items-center gap-3">
-                        <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                          <GraduationCap className="h-5 w-5 text-primary" />
-                        </div>
+                        {course.thumbnail_url ? (
+                          <img 
+                            src={course.thumbnail_url} 
+                            alt={course.name}
+                            className="h-10 w-10 rounded-lg object-cover"
+                          />
+                        ) : (
+                          <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                            <Package className="h-5 w-5 text-primary" />
+                          </div>
+                        )}
                         <div>
                           <p className="font-medium">{course.name}</p>
                           {course.description && (
@@ -555,16 +600,24 @@ const [formData, setFormData] = useState({
           </Table>
         </div>
 
-        {/* Edit Dialog */}
         <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-          <DialogContent className="max-w-md">
+          <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle>Edit Course</DialogTitle>
-              <DialogDescription>Update course details</DialogDescription>
+              <DialogTitle>Edit Product</DialogTitle>
+              <DialogDescription>Update product details</DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-4">
+              {/* Product Image */}
               <div className="space-y-2">
-                <Label>Course Name</Label>
+                <Label>Product Image</Label>
+                <ProductImageUpload
+                  value={formData.thumbnail_url}
+                  onChange={(url) => setFormData({ ...formData, thumbnail_url: url })}
+                />
+              </div>
+              
+              <div className="space-y-2">
+                <Label>Product Name</Label>
                 <Input
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}

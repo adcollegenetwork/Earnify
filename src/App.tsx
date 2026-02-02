@@ -19,6 +19,7 @@ import CommissionsList from "./pages/commissions/CommissionsList";
 import PayoutsList from "./pages/payouts/PayoutsList";
 import TransactionsList from "./pages/payouts/TransactionsList";
 import ReportsPage from "./pages/reports/ReportsPage";
+import TagsManagementPage from "./pages/settings/TagsManagementPage";
 
 import NotificationsPage from "./pages/notifications/NotificationsPage";
 import SettingsPage from "./pages/settings/SettingsPage";
@@ -67,6 +68,7 @@ function AppRoutes() {
       <Route path="/users/resellers" element={<ProtectedRoute><ResellersList /></ProtectedRoute>} />
       <Route path="/courses" element={<ProtectedRoute><CoursesList /></ProtectedRoute>} />
       <Route path="/categories" element={<ProtectedRoute><CategoriesPage /></ProtectedRoute>} />
+      <Route path="/tags" element={<ProtectedRoute><TagsManagementPage /></ProtectedRoute>} />
       <Route path="/products" element={<ProtectedRoute><ProductsPage /></ProtectedRoute>} />
       <Route path="/orders" element={<ProtectedRoute><OrdersList /></ProtectedRoute>} />
       <Route path="/my-sales" element={<ProtectedRoute><MySalesPage /></ProtectedRoute>} />
