@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/lib/auth";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -56,6 +57,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { PayoutCard } from "@/components/mobile/PayoutCard";
 import { TableSkeleton, CardSkeleton } from "@/components/ui/data-skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ResellerPayoutView } from "@/components/payouts/ResellerPayoutView";
 
 const statusStyles: Record<string, string> = {
   pending: "bg-warning/10 text-warning border-warning/20",
@@ -72,6 +74,7 @@ const statusIcons: Record<string, React.ReactNode> = {
 };
 
 export default function PayoutsList() {
+  const { isReseller, isAdmin } = useAuth();
   const queryClient = useQueryClient();
   const { notifyPayoutApproved, notifyPayoutRejected } = useNotifications();
   const isMobile = useIsMobile();
@@ -107,7 +110,20 @@ export default function PayoutsList() {
         reseller: profileMap.get(p.reseller_id) || null
       }));
     },
+    enabled: !isReseller, // Only fetch for admin
   });
+
+  // If reseller, show the reseller-specific view
+  if (isReseller) {
+    return (
+      <AppLayout
+        title="My Payouts"
+        description="Request and track your payout requests"
+      >
+        <ResellerPayoutView />
+      </AppLayout>
+    );
+  }
 
   const approveMutation = useMutation({
     mutationFn: async ({ id, transactionRef }: { id: string; transactionRef: string }) => {
