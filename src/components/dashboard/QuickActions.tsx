@@ -68,7 +68,7 @@ export function QuickActions() {
       icon: <FileCheck className="h-4 w-4 text-primary" />,
       label: "Complete KYC",
       description: "Verify your documents",
-      onClick: () => navigate("/kyc/verification"),
+      onClick: () => navigate("/kyc-verification"),
     },
   ];
 
@@ -77,7 +77,7 @@ export function QuickActions() {
       icon: <Clock className="h-4 w-4 text-primary" />,
       label: "Pending KYC",
       description: "Review pending verifications",
-      onClick: () => navigate("/kyc/verification"),
+      onClick: () => navigate("/kyc-verification"),
     },
     {
       icon: <ShoppingCart className="h-4 w-4 text-primary" />,

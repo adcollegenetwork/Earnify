@@ -13,7 +13,6 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useTheme } from "next-themes";
 import {
-  Settings,
   Clock,
   IndianRupee,
   Building2,
@@ -29,6 +28,7 @@ import {
   Shield,
   ShieldCheck,
   Brush,
+  Info,
 } from "lucide-react";
 import { toast } from "sonner";
 import { SecurityTab } from "@/components/settings/SecurityTab";
@@ -688,8 +688,11 @@ export default function SettingsPage() {
       description="Configure system settings and preferences"
     >
       <div className="space-y-6">
-        {/* Save Button */}
-        <div className="flex justify-end">
+        {/* Header with Save Button */}
+        <div className="flex justify-between items-center">
+          <div>
+            <h1 className="text-2xl font-bold text-foreground">Settings</h1>
+          </div>
           <Button
             onClick={handleSave}
             disabled={!hasChanges || updateMutation.isPending}
@@ -700,18 +703,33 @@ export default function SettingsPage() {
           </Button>
         </div>
 
-        <Tabs defaultValue="general" className="space-y-4">
+        {/* Settings Information Card - Above Tabs */}
+        <Card className="border-blue-200 bg-blue-50/50 dark:border-blue-800 dark:bg-blue-950/20">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base font-medium flex items-center gap-2">
+              <Info className="h-4 w-4 text-blue-600" />
+              Settings Information
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="pt-0">
+            <p className="text-sm text-muted-foreground">
+              These settings affect system-wide behavior. Changes will apply immediately after saving.
+              Commission and payout settings will only affect new transactions, not existing ones.
+            </p>
+          </CardContent>
+        </Card>
+
+        <Tabs defaultValue={isAdmin ? "branding" : "payout"} className="space-y-4">
           <TabsList className="flex-wrap h-auto gap-1">
-            <TabsTrigger value="general">General</TabsTrigger>
-            <TabsTrigger value="payout">Payout</TabsTrigger>
-            <TabsTrigger value="notifications">Notifications</TabsTrigger>
-            <TabsTrigger value="appearance">Appearance</TabsTrigger>
             {isAdmin && (
               <TabsTrigger value="branding" className="flex items-center gap-1">
                 <Brush className="h-3.5 w-3.5" />
                 Branding
               </TabsTrigger>
             )}
+            <TabsTrigger value="payout">Payout</TabsTrigger>
+            <TabsTrigger value="notifications">Notifications</TabsTrigger>
+            <TabsTrigger value="appearance">Appearance</TabsTrigger>
             <TabsTrigger value="security" className="flex items-center gap-1">
               <Shield className="h-3.5 w-3.5" />
               Security
@@ -722,51 +740,6 @@ export default function SettingsPage() {
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="general" className="animate-fade-in">
-            <Card className="card-hover">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Building2 className="h-5 w-5 text-primary" />
-                  General Settings
-                </CardTitle>
-                <CardDescription>
-                  Basic company and contact information
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="space-y-2">
-                    <Label htmlFor="company_name" className="flex items-center gap-2">
-                      <Building2 className="h-4 w-4" />
-                      Company Name
-                    </Label>
-                    <Input
-                      id="company_name"
-                      value={getSetting("company_name")}
-                      onChange={(e) => handleChange("company_name", e.target.value)}
-                      placeholder="Your company name"
-                      className="transition-all focus:ring-2 focus:ring-primary/20"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="support_email" className="flex items-center gap-2">
-                      <Mail className="h-4 w-4" />
-                      Support Email
-                    </Label>
-                    <Input
-                      id="support_email"
-                      type="email"
-                      value={getSetting("support_email")}
-                      onChange={(e) => handleChange("support_email", e.target.value)}
-                      placeholder="support@yourcompany.com"
-                      className="transition-all focus:ring-2 focus:ring-primary/20"
-                    />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
 
 
           <TabsContent value="payout" className="animate-fade-in">
@@ -832,21 +805,6 @@ export default function SettingsPage() {
           <PrivacyTab />
         </Tabs>
 
-        {/* Info Card */}
-        <Card className="card-hover">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Settings className="h-5 w-5 text-primary" />
-              Settings Information
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground">
-              These settings affect system-wide behavior. Changes will apply immediately after saving.
-              Commission and payout settings will only affect new transactions, not existing ones.
-            </p>
-          </CardContent>
-        </Card>
       </div>
     </AppLayout>
   );
