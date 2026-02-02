@@ -50,12 +50,14 @@ import {
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { useNotifications } from "@/hooks/useNotifications";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { PayoutCard } from "@/components/mobile/PayoutCard";
 
 const statusStyles: Record<string, string> = {
-  pending: "bg-yellow-500/10 text-yellow-600 border-yellow-500/20",
-  approved: "bg-blue-500/10 text-blue-600 border-blue-500/20",
-  completed: "bg-green-500/10 text-green-600 border-green-500/20",
-  rejected: "bg-red-500/10 text-red-600 border-red-500/20",
+  pending: "bg-warning/10 text-warning border-warning/20",
+  approved: "bg-info/10 text-info border-info/20",
+  completed: "bg-success/10 text-success border-success/20",
+  rejected: "bg-destructive/10 text-destructive border-destructive/20",
 };
 
 const statusIcons: Record<string, React.ReactNode> = {
@@ -68,6 +70,7 @@ const statusIcons: Record<string, React.ReactNode> = {
 export default function PayoutsList() {
   const queryClient = useQueryClient();
   const { notifyPayoutApproved, notifyPayoutRejected } = useNotifications();
+  const isMobile = useIsMobile();
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [processDialogOpen, setProcessDialogOpen] = useState(false);
@@ -200,11 +203,11 @@ export default function PayoutsList() {
     >
       <div className="space-y-6">
         {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Pending Payouts</CardTitle>
-              <Clock className="h-4 w-4 text-yellow-500" />
+              <Clock className="h-4 w-4 text-warning" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold flex items-center">
@@ -220,7 +223,7 @@ export default function PayoutsList() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Approved</CardTitle>
-              <CheckCircle2 className="h-4 w-4 text-blue-500" />
+              <CheckCircle2 className="h-4 w-4 text-info" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold flex items-center">
@@ -236,7 +239,7 @@ export default function PayoutsList() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Completed</CardTitle>
-              <Wallet className="h-4 w-4 text-green-500" />
+              <Wallet className="h-4 w-4 text-success" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold flex items-center">
@@ -291,36 +294,49 @@ export default function PayoutsList() {
           </Select>
         </div>
 
-        {/* Payouts Table */}
-        <Card>
-          <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Amount</TableHead>
-                  <TableHead>Payment Method</TableHead>
-                  <TableHead>Account Details</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Reference</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {isLoading ? (
+        {/* Payouts - Mobile Cards / Desktop Table */}
+        {isLoading ? (
+          <div className="flex items-center justify-center py-10">
+            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary"></div>
+          </div>
+        ) : filteredPayouts.length === 0 ? (
+          <div className="text-center py-10 text-muted-foreground">
+            No payout requests found
+          </div>
+        ) : isMobile ? (
+          // Mobile: Card View
+          <div className="space-y-3">
+            {filteredPayouts.map((payout) => (
+              <Card key={payout.id} className="overflow-hidden">
+                <CardContent className="p-4">
+                  <PayoutCard 
+                    payout={payout}
+                    onApprove={handleApprove}
+                    onReject={handleReject}
+                    showReseller={true}
+                  />
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        ) : (
+          // Desktop: Table View
+          <Card>
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader>
                   <TableRow>
-                    <TableCell colSpan={7} className="text-center py-8">
-                      Loading payouts...
-                    </TableCell>
+                    <TableHead>Date</TableHead>
+                    <TableHead>Amount</TableHead>
+                    <TableHead>Payment Method</TableHead>
+                    <TableHead>Account Details</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Reference</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
-                ) : filteredPayouts.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={7} className="text-center py-8">
-                      No payout requests found
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  filteredPayouts.map((payout) => (
+                </TableHeader>
+                <TableBody>
+                  {filteredPayouts.map((payout) => (
                     <TableRow key={payout.id}>
                       <TableCell>
                         {format(new Date(payout.created_at), "dd MMM yyyy")}
@@ -368,11 +384,11 @@ export default function PayoutsList() {
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
                               <DropdownMenuItem onClick={() => handleApprove(payout)}>
-                                <CheckCircle2 className="h-4 w-4 mr-2 text-green-500" />
+                                <CheckCircle2 className="h-4 w-4 mr-2 text-success" />
                                 Approve
                               </DropdownMenuItem>
                               <DropdownMenuItem onClick={() => handleReject(payout)}>
-                                <XCircle className="h-4 w-4 mr-2 text-red-500" />
+                                <XCircle className="h-4 w-4 mr-2 text-destructive" />
                                 Reject
                               </DropdownMenuItem>
                             </DropdownMenuContent>
@@ -380,12 +396,12 @@ export default function PayoutsList() {
                         )}
                       </TableCell>
                     </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        )}
       </div>
 
       {/* Approve Dialog */}

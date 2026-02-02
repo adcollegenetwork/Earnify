@@ -6,6 +6,7 @@ import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -53,6 +54,8 @@ import {
   Download
 } from "lucide-react";
 import { format, differenceInDays } from "date-fns";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { CommissionCard } from "@/components/mobile/CommissionCard";
 
 interface Commission {
   id: string;
@@ -81,6 +84,7 @@ const statusConfig: Record<string, { label: string; variant: "default" | "second
 };
 
 export default function CommissionsList() {
+  const isMobile = useIsMobile();
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [isActionOpen, setIsActionOpen] = useState(false);
@@ -367,39 +371,68 @@ export default function CommissionsList() {
           </Button>
         </div>
 
-        {/* Table */}
-        <div className="bg-card rounded-xl border border-border overflow-hidden">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Order</TableHead>
-                <TableHead>Reseller</TableHead>
-                <TableHead>Sale Amount</TableHead>
-                <TableHead>Commission</TableHead>
-                <TableHead>Rate</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Hold Period</TableHead>
-                <TableHead>Date</TableHead>
-                {canManage && <TableHead className="w-[50px]"></TableHead>}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {isLoading ? (
-                <TableRow>
-                  <TableCell colSpan={9} className="text-center py-10">
-                    <div className="flex items-center justify-center">
-                      <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary"></div>
+        {/* Mobile Cards / Desktop Table */}
+        {isLoading ? (
+          <div className="flex items-center justify-center py-10">
+            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary"></div>
+          </div>
+        ) : filteredCommissions?.length === 0 ? (
+          <div className="text-center py-10 text-muted-foreground">
+            No commissions found
+          </div>
+        ) : isMobile ? (
+          // Mobile: Card View
+          <div className="space-y-3">
+            {filteredCommissions?.map((commission) => (
+              <Card key={commission.id} className="overflow-hidden">
+                <CardContent className="p-4">
+                  <CommissionCard 
+                    commission={commission}
+                    showReseller={canManage}
+                  />
+                  {/* Actions for admins */}
+                  {canManage && commission.status === "pending" && (
+                    <div className="flex justify-end gap-2 pt-3 border-t border-border mt-3">
+                      <Button 
+                        size="sm" 
+                        variant="outline"
+                        onClick={() => openAction(commission, "approve")}
+                      >
+                        <CheckCircle className="h-4 w-4 mr-1" />
+                        Approve
+                      </Button>
+                      <Button 
+                        size="sm" 
+                        variant="ghost"
+                        onClick={() => openAction(commission, "adjust")}
+                      >
+                        Adjust
+                      </Button>
                     </div>
-                  </TableCell>
-                </TableRow>
-              ) : filteredCommissions?.length === 0 ? (
+                  )}
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        ) : (
+          // Desktop: Table View
+          <div className="bg-card rounded-xl border border-border overflow-hidden">
+            <Table>
+              <TableHeader>
                 <TableRow>
-                  <TableCell colSpan={9} className="text-center py-10 text-muted-foreground">
-                    No commissions found
-                  </TableCell>
+                  <TableHead>Order</TableHead>
+                  <TableHead>Reseller</TableHead>
+                  <TableHead>Sale Amount</TableHead>
+                  <TableHead>Commission</TableHead>
+                  <TableHead>Rate</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Hold Period</TableHead>
+                  <TableHead>Date</TableHead>
+                  {canManage && <TableHead className="w-[50px]"></TableHead>}
                 </TableRow>
-              ) : (
-                filteredCommissions?.map((commission) => {
+              </TableHeader>
+              <TableBody>
+                {filteredCommissions?.map((commission) => {
                   const config = statusConfig[commission.status] || statusConfig.pending;
                   const StatusIcon = config.icon;
                   const daysRemaining = commission.hold_until 
@@ -499,11 +532,11 @@ export default function CommissionsList() {
                       )}
                     </TableRow>
                   );
-                })
-              )}
-            </TableBody>
-          </Table>
-        </div>
+                })}
+              </TableBody>
+            </Table>
+          </div>
+        )}
 
         {/* Action Dialog */}
         <Dialog open={isActionOpen} onOpenChange={setIsActionOpen}>
