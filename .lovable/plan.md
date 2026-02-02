@@ -1,75 +1,79 @@
 
-# Fix: KYC Status Sync - Profile Page Not Showing Approved Status
+# Fix Plan: Quick Actions KYC Route & Settings Page Reorganization
 
-## Problem Analysis
+## Problem Summary
 
-The KYC status is stored in two places but only one is being updated during approval:
-
-| Table | Current Behavior |
-|-------|------------------|
-| `reseller_details.kyc_status` | ✅ Updated when Super Admin approves |
-| `profiles.kyc_status` | ❌ Stays "pending" (not synced) |
-
-The Profile page displays status from `profiles.kyc_status`, which is never updated when Super Admin approves KYC.
-
-**Database Evidence:**
-- 3 users found where `profiles.kyc_status = 'pending'` but `reseller_details.kyc_status = 'verified'`
+| Issue | Current State | Required Fix |
+|-------|---------------|--------------|
+| Pending KYC route | Navigates to `/kyc/verification` | Should be `/kyc-verification` |
+| General Settings tab | Present in Settings | Remove it |
+| Branding tab position | Last tab (admin only) | Make it first tab |
+| Settings Information | At bottom of page | Move above tabs |
 
 ---
 
-## Solution
+## Implementation Details
 
-### Option 1: Create Reverse Sync Trigger (Recommended)
-Add a database trigger that syncs KYC status FROM `reseller_details` TO `profiles` when status changes.
+### 1. Fix "Pending KYC" Quick Action Route
 
-### Option 2: Update Both Tables in Code
-Modify the `KYCVerificationPage.tsx` mutation to update both tables when approving/rejecting KYC.
+**File:** `src/components/dashboard/QuickActions.tsx`
 
-**We'll implement Option 2** (code-based sync) because:
-- It's simpler and doesn't require database migrations
-- Ensures immediate consistency
-- We also need to fix existing out-of-sync records
+Update the admin action for "Pending KYC" to use correct route:
+
+```typescript
+// Line 80 - Change from:
+onClick: () => navigate("/kyc/verification"),
+
+// To:
+onClick: () => navigate("/kyc-verification"),
+```
+
+Also fix the reseller "Complete KYC" action (line 71):
+```typescript
+// From:
+onClick: () => navigate("/kyc/verification"),
+
+// To:
+onClick: () => navigate("/kyc-verification"),
+```
 
 ---
 
-## Implementation Steps
+### 2. Reorganize Settings Page
 
-### Step 1: Fix KYC Approval Mutation
-Modify `src/pages/kyc/KYCVerificationPage.tsx` to update `profiles.kyc_status` when approving KYC:
+**File:** `src/pages/settings/SettingsPage.tsx`
 
-```typescript
-// In approveMutation - after updating reseller_details
-if (newAadhaar && newPan) {
-  updates.kyc_status = "verified";
-  
-  // Also sync to profiles table
-  await supabase
-    .from("profiles")
-    .update({ kyc_status: "verified" })
-    .eq("user_id", userId);
-}
+#### Changes:
+
+**A. Move Settings Information above Tabs**
+- Move the "Settings Information" Card from bottom (lines 836-849) to appear right after the page title and before the Tabs component
+
+**B. Remove General Tab**
+- Remove `<TabsTrigger value="general">General</TabsTrigger>` (line 705)
+- Remove the entire `<TabsContent value="general">...</TabsContent>` section (lines 725-769)
+
+**C. Reorder Tabs - Branding First (for Admin)**
+- Change `defaultValue="general"` to `defaultValue="branding"` for admin, `defaultValue="payout"` for non-admin
+- Reorder TabsTrigger elements:
+  1. Branding (admin only)
+  2. Payout
+  3. Notifications
+  4. Appearance
+  5. Security
+  6. Privacy
+
+---
+
+## New Tab Order (Admin View)
+
+```text
+[ Branding ] [ Payout ] [ Notifications ] [ Appearance ] [ Security ] [ Privacy ]
 ```
 
-### Step 2: Fix KYC Rejection Mutation
-Modify rejection to also update `profiles.kyc_status`:
+## New Tab Order (Reseller View)
 
-```typescript
-// In rejectMutation - after updating reseller_details
-await supabase
-  .from("profiles")
-  .update({ kyc_status: "rejected" })
-  .eq("user_id", userId);
-```
-
-### Step 3: Fix Existing Out-of-Sync Records
-Run a one-time sync to fix the 3+ users with mismatched status:
-
-```sql
-UPDATE profiles p
-SET kyc_status = rd.kyc_status
-FROM reseller_details rd
-WHERE p.user_id = rd.user_id
-AND p.kyc_status != rd.kyc_status;
+```text
+[ Payout ] [ Notifications ] [ Appearance ] [ Security ] [ Privacy ]
 ```
 
 ---
@@ -78,16 +82,26 @@ AND p.kyc_status != rd.kyc_status;
 
 | File | Changes |
 |------|---------|
-| `src/pages/kyc/KYCVerificationPage.tsx` | Add profile sync in approve/reject mutations |
-
-## Database Fix
-- Sync existing mismatched records via migration
+| `src/components/dashboard/QuickActions.tsx` | Fix KYC navigation routes |
+| `src/pages/settings/SettingsPage.tsx` | Remove General tab, reorder tabs, move info card |
 
 ---
 
-## Result
+## Visual Result
 
-After implementation:
-- When Super Admin approves KYC → both `reseller_details` AND `profiles` are updated
-- Profile page will correctly show "Verified" status
-- Existing out-of-sync users will be fixed
+**Settings Page Layout After Changes:**
+
+```text
++------------------------------------------+
+|  Settings                    [Save]      |
++------------------------------------------+
+|  ℹ️ Settings Information                 |
+|  These settings affect system-wide...    |
++------------------------------------------+
+|  [Branding] [Payout] [Notifications]...  |
++------------------------------------------+
+|                                          |
+|  Tab Content Area                        |
+|                                          |
++------------------------------------------+
+```
