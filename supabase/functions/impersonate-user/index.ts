@@ -34,13 +34,8 @@ Deno.serve(async (req) => {
 
     const token = authHeader.replace("Bearer ", "");
     
-    // Create a client with the user's token to verify it
-    const supabaseWithAuth = createClient(supabaseUrl, supabaseAnonKey, {
-      global: { headers: { Authorization: authHeader } },
-    });
-    
-    // Verify the token using getClaims
-    const { data: claimsData, error: claimsError } = await supabaseWithAuth.auth.getUser();
+    // Verify the token using getClaims (works correctly in edge functions)
+    const { data: claimsData, error: claimsError } = await supabaseAdmin.auth.getUser(token);
     
     if (claimsError || !claimsData?.user) {
       console.error("Token verification failed:", claimsError);
