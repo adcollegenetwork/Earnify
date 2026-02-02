@@ -54,8 +54,10 @@ import {
   RefreshCcw,
   Eye,
   Check,
-  X
+  X,
+  Download
 } from "lucide-react";
+import { exportToCSV, formatCurrencyForExport, formatDateForExport } from "@/lib/exportUtils";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -157,6 +159,32 @@ export default function OrdersList() {
     order.customer_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     order.customer_email.toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  const handleExportCSV = () => {
+    if (!filteredOrders?.length) {
+      toast.error("No data to export");
+      return;
+    }
+    const headers = ["Order Number", "Customer Name", "Customer Email", "Customer Phone", "Course", "Reseller", "Amount", "Discount", "Final Amount", "Payment Status", "Order Status", "First Sale", "Date"];
+    const rows = filteredOrders.map(o => [
+      o.order_number,
+      o.customer_name,
+      o.customer_email,
+      o.customer_phone || "",
+      o.course?.name || "",
+      o.reseller_name || "Direct",
+      formatCurrencyForExport(Number(o.amount)),
+      formatCurrencyForExport(Number(o.discount_amount || 0)),
+      formatCurrencyForExport(Number(o.final_amount)),
+      o.payment_status,
+      o.order_status,
+      o.is_first_sale ? "Yes" : "No",
+      formatDateForExport(o.created_at),
+    ]);
+    
+    exportToCSV(headers, rows, "orders");
+    toast.success("Orders exported to CSV");
+  };
 
   const updateOrderMutation = useMutation({
     mutationFn: async ({ orderId, orderStatus, paymentStatus }: { orderId: string; orderStatus: string; paymentStatus?: string }) => {
@@ -316,6 +344,10 @@ export default function OrdersList() {
               <SelectItem value="refunded">Refunded</SelectItem>
             </SelectContent>
           </Select>
+          <Button variant="outline" onClick={handleExportCSV}>
+            <Download className="h-4 w-4 mr-2" />
+            Export CSV
+          </Button>
         </div>
 
         {/* Mobile Cards / Desktop Table */}
