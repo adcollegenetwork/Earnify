@@ -140,6 +140,14 @@ export default function KYCVerificationPage() {
 
       if (error) throw error;
 
+      // Sync KYC status to profiles table
+      if (newAadhaar && newPan) {
+        await supabase
+          .from("profiles")
+          .update({ kyc_status: "verified" })
+          .eq("user_id", userId);
+      }
+
       await logAuditEvent({
         actionType: "kyc_approve",
         entityType: "kyc",
@@ -170,6 +178,12 @@ export default function KYCVerificationPage() {
         .eq("user_id", userId);
 
       if (error) throw error;
+
+      // Sync KYC status to profiles table
+      await supabase
+        .from("profiles")
+        .update({ kyc_status: "rejected" })
+        .eq("user_id", userId);
 
       await logAuditEvent({
         actionType: "kyc_reject",
