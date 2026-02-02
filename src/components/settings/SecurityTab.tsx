@@ -80,6 +80,19 @@ export function SecurityTab() {
     setIsLoading(true);
 
     try {
+      // First verify current password by re-authenticating
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: user?.email || "",
+        password: currentPassword,
+      });
+
+      if (signInError) {
+        toast.error("Current password is incorrect");
+        setIsLoading(false);
+        return;
+      }
+
+      // Then update to new password
       const { error } = await supabase.auth.updateUser({
         password: newPassword,
       });
@@ -87,11 +100,14 @@ export function SecurityTab() {
       if (error) {
         toast.error(error.message);
       } else {
-        toast.success("Password updated successfully");
+        toast.success("Password updated successfully! Please log in again.");
         setIsChangingPassword(false);
         setCurrentPassword("");
         setNewPassword("");
         setConfirmPassword("");
+        
+        // Update last changed timestamp in localStorage
+        localStorage.setItem("password_last_changed", new Date().toISOString());
       }
     } catch (error) {
       toast.error("Failed to update password");
@@ -141,7 +157,13 @@ export function SecurityTab() {
               <div className="space-y-1">
                 <p className="text-sm font-medium">Password</p>
                 <p className="text-sm text-muted-foreground">
-                  Last changed: Never
+                  Last changed: {localStorage.getItem("password_last_changed") 
+                    ? new Date(localStorage.getItem("password_last_changed")!).toLocaleDateString("en-IN", { 
+                        day: "numeric", 
+                        month: "short", 
+                        year: "numeric" 
+                      })
+                    : "Never"}
                 </p>
               </div>
               <Button
