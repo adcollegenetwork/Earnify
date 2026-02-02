@@ -105,7 +105,6 @@ const resellerNav = [
   { title: "My Sales", url: "/my-sales", icon: ShoppingCart },
   { title: "My Commissions", url: "/commissions", icon: Wallet },
   { title: "Payouts", url: "/payouts", icon: CreditCard },
-  { title: "Bank Accounts", url: "/bank-accounts", icon: CreditCard },
   { title: "Support", url: "/support", icon: HelpCircle },
 ];
 
