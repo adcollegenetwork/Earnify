@@ -31,6 +31,7 @@ export default function Auth() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
+  const [referralCode, setReferralCode] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
@@ -39,6 +40,14 @@ export default function Auth() {
   const { signIn, signUp, user } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
+
+  // Load referral code from sessionStorage (set by landing page)
+  useEffect(() => {
+    const storedRef = sessionStorage.getItem("referralCode");
+    if (storedRef) {
+      setReferralCode(storedRef);
+    }
+  }, []);
 
   const handleGoogleSignIn = async () => {
     setIsGoogleLoading(true);
@@ -476,7 +485,28 @@ export default function Auth() {
                           Must be at least 8 characters
                         </p>
                       </div>
-                      <Button 
+
+                      {/* Referral Code (optional, auto-filled from landing page) */}
+                      <div className="space-y-2">
+                        <Label htmlFor="signup-referral">
+                          Referral Code <span className="text-muted-foreground font-normal">(optional)</span>
+                        </Label>
+                        <Input
+                          id="signup-referral"
+                          type="text"
+                          placeholder="Enter referral code"
+                          value={referralCode}
+                          onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+                          className="h-11 transition-all focus:ring-2 focus:ring-primary/20"
+                          disabled={isLoading}
+                        />
+                        {referralCode && (
+                          <p className="text-xs text-success flex items-center gap-1">
+                            <span>✓</span> Referral code applied
+                          </p>
+                        )}
+                      </div>
+                      <Button
                         type="submit" 
                         className="w-full h-11 transition-all hover:scale-[1.02] active:scale-[0.98]" 
                         disabled={isLoading}
