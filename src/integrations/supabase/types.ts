@@ -693,6 +693,7 @@ export type Database = {
           total_earnings: number | null
           total_sales: number | null
           user_id: string
+          validity_expires_at: string | null
           wallet_balance: number | null
         }
         Insert: {
@@ -714,6 +715,7 @@ export type Database = {
           total_earnings?: number | null
           total_sales?: number | null
           user_id: string
+          validity_expires_at?: string | null
           wallet_balance?: number | null
         }
         Update: {
@@ -735,6 +737,7 @@ export type Database = {
           total_earnings?: number | null
           total_sales?: number | null
           user_id?: string
+          validity_expires_at?: string | null
           wallet_balance?: number | null
         }
         Relationships: []
