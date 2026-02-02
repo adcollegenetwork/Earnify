@@ -38,6 +38,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
 import { 
   Search, 
   MoreHorizontal, 
@@ -55,12 +56,14 @@ import {
   Loader2,
   UserPlus,
   MapPin,
-  LogIn
+  LogIn,
+  Download
 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import { logAuditEvent } from "@/hooks/useAuditLog";
 
 interface ResellerData {
   id: string;
@@ -87,6 +90,8 @@ export default function ResellersList() {
   const [kycFilter, setKycFilter] = useState("all");
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [impersonatingId, setImpersonatingId] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [isBulkLoading, setIsBulkLoading] = useState(false);
   const [resellerForm, setResellerForm] = useState({
     full_name: "",
     email: "",
@@ -235,6 +240,92 @@ export default function ResellersList() {
     }
   };
 
+  // Bulk actions
+  const handleBulkActivate = async () => {
+    setIsBulkLoading(true);
+    try {
+      for (const userId of selectedIds) {
+        await supabase.from("profiles").update({ is_active: true }).eq("user_id", userId);
+        await logAuditEvent({
+          actionType: "reseller_activate",
+          entityType: "reseller",
+          entityId: userId,
+          details: { bulk: true },
+        });
+      }
+      queryClient.invalidateQueries({ queryKey: ["resellers-list"] });
+      toast.success(`${selectedIds.length} resellers activated`);
+      setSelectedIds([]);
+    } catch (error) {
+      toast.error("Failed to activate resellers");
+    }
+    setIsBulkLoading(false);
+  };
+
+  const handleBulkDeactivate = async () => {
+    setIsBulkLoading(true);
+    try {
+      for (const userId of selectedIds) {
+        await supabase.from("profiles").update({ is_active: false }).eq("user_id", userId);
+        await logAuditEvent({
+          actionType: "reseller_deactivate",
+          entityType: "reseller",
+          entityId: userId,
+          details: { bulk: true },
+        });
+      }
+      queryClient.invalidateQueries({ queryKey: ["resellers-list"] });
+      toast.success(`${selectedIds.length} resellers deactivated`);
+      setSelectedIds([]);
+    } catch (error) {
+      toast.error("Failed to deactivate resellers");
+    }
+    setIsBulkLoading(false);
+  };
+
+  const handleExportCSV = () => {
+    const headers = ["Name", "Email", "Phone", "Region", "Referral Code", "Wallet Balance", "Total Earnings", "Sales", "KYC Status", "Status", "Joined"];
+    const rows = filteredResellers.map(r => [
+      r.full_name,
+      r.email,
+      r.phone || "",
+      r.region || "",
+      r.referral_code,
+      r.wallet_balance.toString(),
+      r.total_earnings.toString(),
+      r.sales_count.toString(),
+      r.kyc_status,
+      r.is_active ? "Active" : "Inactive",
+      format(new Date(r.created_at), "yyyy-MM-dd"),
+    ]);
+    
+    const csv = [headers.join(","), ...rows.map(row => row.join(","))].join("\n");
+    const blob = new Blob([csv], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `resellers-${format(new Date(), "yyyy-MM-dd")}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success("Resellers exported to CSV");
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedIds.length === filteredResellers.length) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(filteredResellers.map(r => r.user_id));
+    }
+  };
+
+  const toggleSelect = (userId: string) => {
+    if (selectedIds.includes(userId)) {
+      setSelectedIds(selectedIds.filter(id => id !== userId));
+    } else {
+      setSelectedIds([...selectedIds, userId]);
+    }
+  };
+
   const filteredResellers = resellers.filter((reseller) => {
     const matchesSearch =
       reseller.full_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -375,13 +466,47 @@ export default function ResellersList() {
             </Select>
           </div>
           
-          <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
-            <DialogTrigger asChild>
-              <Button>
-                <UserPlus className="h-4 w-4 mr-2" />
-                Add Reseller
-              </Button>
-            </DialogTrigger>
+          <div className="flex items-center gap-2">
+            {/* Bulk Actions */}
+            {selectedIds.length > 0 && (
+              <div className="flex items-center gap-2 mr-2">
+                <span className="text-sm text-muted-foreground">{selectedIds.length} selected</span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleBulkActivate}
+                  disabled={isBulkLoading}
+                >
+                  {isBulkLoading && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
+                  <UserCheck className="h-4 w-4 mr-1" />
+                  Activate
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleBulkDeactivate}
+                  disabled={isBulkLoading}
+                  className="text-destructive hover:text-destructive"
+                >
+                  {isBulkLoading && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
+                  <UserX className="h-4 w-4 mr-1" />
+                  Deactivate
+                </Button>
+              </div>
+            )}
+            
+            <Button variant="outline" onClick={handleExportCSV}>
+              <Download className="h-4 w-4 mr-2" />
+              Export
+            </Button>
+            
+            <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
+              <DialogTrigger asChild>
+                <Button>
+                  <UserPlus className="h-4 w-4 mr-2" />
+                  Add Reseller
+                </Button>
+              </DialogTrigger>
             <DialogContent className="max-w-md">
               <DialogHeader>
                 <DialogTitle>Add New Reseller</DialogTitle>
@@ -455,14 +580,20 @@ export default function ResellersList() {
               </DialogFooter>
             </DialogContent>
           </Dialog>
+          </div>
         </div>
-
         {/* Table */}
         <div className="bg-card rounded-xl border border-border overflow-hidden">
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted/50">
+                  <TableHead className="w-[40px]">
+                    <Checkbox
+                      checked={selectedIds.length === filteredResellers.length && filteredResellers.length > 0}
+                      onCheckedChange={toggleSelectAll}
+                    />
+                  </TableHead>
                   <TableHead>Reseller</TableHead>
                   <TableHead>Quick Actions</TableHead>
                   <TableHead>Referral Code</TableHead>
@@ -476,19 +607,25 @@ export default function ResellersList() {
               <TableBody>
                 {isLoading ? (
                   <TableRow>
-                    <TableCell colSpan={8} className="text-center py-8">
+                    <TableCell colSpan={9} className="text-center py-8">
                       <Loader2 className="h-6 w-6 animate-spin mx-auto text-muted-foreground" />
                     </TableCell>
                   </TableRow>
                 ) : filteredResellers.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
                       No resellers found
                     </TableCell>
                   </TableRow>
                 ) : (
                   filteredResellers.map((reseller) => (
                     <TableRow key={reseller.id} className="hover:bg-muted/50">
+                      <TableCell>
+                        <Checkbox
+                          checked={selectedIds.includes(reseller.user_id)}
+                          onCheckedChange={() => toggleSelect(reseller.user_id)}
+                        />
+                      </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-3">
                           <Avatar className="h-9 w-9">

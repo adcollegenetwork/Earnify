@@ -49,7 +49,8 @@ import {
   Ban,
   DollarSign,
   AlertCircle,
-  Settings
+  Settings,
+  Download
 } from "lucide-react";
 import { format, differenceInDays } from "date-fns";
 
@@ -249,6 +250,36 @@ export default function CommissionsList() {
     c.reseller?.full_name?.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
+  const handleExportCSV = () => {
+    if (!filteredCommissions?.length) {
+      toast({ title: "No data to export", variant: "destructive" });
+      return;
+    }
+    const headers = ["Order Number", "Customer", "Reseller", "Email", "Sale Amount", "Commission Rate", "Commission Type", "Commission Amount", "Status", "Date"];
+    const rows = filteredCommissions.map(c => [
+      c.order?.order_number || "",
+      c.order?.customer_name || "",
+      c.reseller?.full_name || "",
+      c.reseller?.email || "",
+      c.gross_amount.toString(),
+      c.commission_rate.toString(),
+      c.commission_type,
+      c.commission_amount.toString(),
+      c.status,
+      format(new Date(c.created_at), "yyyy-MM-dd"),
+    ]);
+    
+    const csv = [headers.join(","), ...rows.map(row => row.join(","))].join("\n");
+    const blob = new Blob([csv], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `commissions-${format(new Date(), "yyyy-MM-dd")}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast({ title: "Commissions exported to CSV" });
+  };
+
   // Calculate stats
   const stats = {
     total: commissions?.reduce((sum, c) => sum + Number(c.commission_amount), 0) || 0,
@@ -330,6 +361,10 @@ export default function CommissionsList() {
               <SelectItem value="cancelled">Cancelled</SelectItem>
             </SelectContent>
           </Select>
+          <Button variant="outline" onClick={handleExportCSV}>
+            <Download className="h-4 w-4 mr-2" />
+            Export CSV
+          </Button>
         </div>
 
         {/* Table */}
