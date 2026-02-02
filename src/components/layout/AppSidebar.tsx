@@ -22,7 +22,7 @@ import {
 import { NavLink, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth";
-import { useRealtimeOrders } from "@/hooks/useRealtimeOrders";
+import { useAdminBadges } from "@/hooks/useAdminBadges";
 import { motion } from "framer-motion";
 import {
   Sidebar,
@@ -95,14 +95,32 @@ const AbstractBackground = () => (
   </div>
 );
 
-const adminNav = [
+// Badge types for navigation items
+type BadgeType = "orders" | "resellers" | "kyc" | "payouts";
+
+interface NavSubItem {
+  title: string;
+  url: string;
+  icon: React.ComponentType<{ className?: string }>;
+  badge?: BadgeType;
+}
+
+interface NavItem {
+  title: string;
+  url?: string;
+  icon: React.ComponentType<{ className?: string }>;
+  badge?: BadgeType;
+  items?: NavSubItem[];
+}
+
+const adminNav: NavItem[] = [
   { title: "Dashboard", url: "/", icon: LayoutDashboard },
   { 
     title: "Users", 
     icon: Users,
     items: [
-      { title: "Resellers", url: "/users/resellers", icon: Users },
-      { title: "KYC Verification", url: "/kyc-verification", icon: ShieldCheck },
+      { title: "Resellers", url: "/users/resellers", icon: Users, badge: "resellers" },
+      { title: "KYC Verification", url: "/kyc-verification", icon: ShieldCheck, badge: "kyc" },
     ]
   },
   { 
@@ -114,13 +132,13 @@ const adminNav = [
       { title: "Tags", url: "/tags", icon: Tag },
     ]
   },
-  { title: "Orders", url: "/orders", icon: ShoppingCart, badge: true },
+  { title: "Orders", url: "/orders", icon: ShoppingCart, badge: "orders" },
   { title: "Commissions", url: "/commissions", icon: Wallet },
   { 
     title: "Payouts", 
     icon: CreditCard,
     items: [
-      { title: "Payout Requests", url: "/payouts", icon: CreditCard },
+      { title: "Payout Requests", url: "/payouts", icon: CreditCard, badge: "payouts" },
       { title: "Transactions", url: "/transactions", icon: ArrowLeftRight },
     ]
   },
@@ -137,7 +155,7 @@ const adminNav = [
   },
 ];
 
-const resellerNav = [
+const resellerNav: NavItem[] = [
   { title: "Dashboard", url: "/", icon: LayoutDashboard },
   { title: "Products", url: "/products", icon: Package },
   { title: "My Sales", url: "/my-sales", icon: ShoppingCart },
@@ -146,7 +164,7 @@ const resellerNav = [
   { title: "Support", url: "/support", icon: HelpCircle },
 ];
 
-const financeNav = [
+const financeNav: NavItem[] = [
   { title: "Dashboard", url: "/", icon: LayoutDashboard },
   { title: "Orders", url: "/orders", icon: ShoppingCart },
   { title: "Commissions", url: "/commissions", icon: Wallet },
@@ -154,21 +172,47 @@ const financeNav = [
   { title: "Reports", url: "/reports", icon: BarChart3 },
 ];
 
+// Badge component for sidebar items
+function SidebarBadge({ count }: { count: number }) {
+  if (count <= 0) return null;
+  
+  return (
+    <Badge 
+      variant="destructive" 
+      className="h-5 min-w-[20px] px-1.5 text-xs relative z-10 animate-pulse"
+    >
+      {count > 99 ? "99+" : count}
+    </Badge>
+  );
+}
+
 export function AppSidebar() {
   const { profile, role, signOut, isAdmin, isReseller, isFinance } = useAuth();
   const location = useLocation();
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
-  const { unreadCount } = useRealtimeOrders();
+  const { badges } = useAdminBadges();
 
   // Get navigation based on role
-  const getNavItems = () => {
+  const getNavItems = (): NavItem[] => {
     if (isAdmin) return adminNav;
     if (isFinance) return financeNav;
     return resellerNav;
   };
 
   const navItems = getNavItems();
+
+  // Get badge count for a specific badge type
+  const getBadgeCount = (badgeType?: BadgeType): number => {
+    if (!badgeType || !isAdmin) return 0;
+    return badges[badgeType] || 0;
+  };
+
+  // Check if any sub-items have badges
+  const getParentBadgeCount = (items?: NavSubItem[]): number => {
+    if (!items || !isAdmin) return 0;
+    return items.reduce((total, item) => total + getBadgeCount(item.badge), 0);
+  };
 
   const getRoleBadge = () => {
     switch (role) {
@@ -189,7 +233,7 @@ export function AppSidebar() {
   };
 
   const isActive = (url: string) => location.pathname === url;
-  const hasActiveChild = (items: { url: string }[]) => items.some(item => isActive(item.url));
+  const hasActiveChild = (items: NavSubItem[]) => items.some(item => isActive(item.url));
 
   return (
     <Sidebar collapsible="icon" className="border-r border-sidebar-border relative overflow-hidden">
@@ -248,9 +292,12 @@ export function AppSidebar() {
                             )} />
                             {!collapsed && <span>{item.title}</span>}
                           </div>
-                          {!collapsed && (
-                            <ChevronDown className="h-4 w-4 transition-transform duration-300 group-data-[state=open]/collapsible:rotate-180 relative z-10" />
-                          )}
+                          <div className="flex items-center gap-2 relative z-10">
+                            {!collapsed && <SidebarBadge count={getParentBadgeCount(item.items)} />}
+                            {!collapsed && (
+                              <ChevronDown className="h-4 w-4 transition-transform duration-300 group-data-[state=open]/collapsible:rotate-180" />
+                            )}
+                          </div>
                         </SidebarMenuButton>
                       </CollapsibleTrigger>
                       <CollapsibleContent>
@@ -266,27 +313,30 @@ export function AppSidebar() {
                                   isActive(subItem.url) && "bg-sidebar-accent text-sidebar-accent-foreground font-medium"
                                 )}
                               >
-                                <NavLink to={subItem.url} className="relative">
-                                  {/* Active indicator */}
-                                  {isActive(subItem.url) && (
-                                    <motion.div 
-                                      className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-5 bg-primary rounded-r-full"
-                                      animate={{ 
-                                        boxShadow: [
-                                          "0 0 6px hsl(0 72% 51% / 0.4)",
-                                          "0 0 12px hsl(0 72% 51% / 0.7)",
-                                          "0 0 6px hsl(0 72% 51% / 0.4)"
-                                        ]
-                                      }}
-                                      transition={{ duration: 2, repeat: Infinity }}
-                                    />
-                                  )}
-                                  <subItem.icon className={cn(
-                                    "h-4 w-4 transition-all duration-300",
-                                    "group-hover/subitem:scale-105 group-hover/subitem:text-primary",
-                                    isActive(subItem.url) && "text-primary"
-                                  )} />
-                                  <span>{subItem.title}</span>
+                                <NavLink to={subItem.url} className="relative flex items-center justify-between w-full">
+                                  <div className="flex items-center gap-2">
+                                    {/* Active indicator */}
+                                    {isActive(subItem.url) && (
+                                      <motion.div 
+                                        className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-5 bg-primary rounded-r-full"
+                                        animate={{ 
+                                          boxShadow: [
+                                            "0 0 6px hsl(0 72% 51% / 0.4)",
+                                            "0 0 12px hsl(0 72% 51% / 0.7)",
+                                            "0 0 6px hsl(0 72% 51% / 0.4)"
+                                          ]
+                                        }}
+                                        transition={{ duration: 2, repeat: Infinity }}
+                                      />
+                                    )}
+                                    <subItem.icon className={cn(
+                                      "h-4 w-4 transition-all duration-300",
+                                      "group-hover/subitem:scale-105 group-hover/subitem:text-primary",
+                                      isActive(subItem.url) && "text-primary"
+                                    )} />
+                                    <span>{subItem.title}</span>
+                                  </div>
+                                  <SidebarBadge count={getBadgeCount(subItem.badge)} />
                                 </NavLink>
                               </SidebarMenuSubButton>
                             </SidebarMenuSubItem>
@@ -305,15 +355,15 @@ export function AppSidebar() {
                         "hover:bg-sidebar-accent/80 hover:scale-[1.02]",
                         "hover:shadow-[0_0_20px_hsl(0_72%_51%/0.15)]",
                         "relative overflow-hidden",
-                        isActive(item.url) && "bg-gradient-to-r from-primary/20 to-transparent shadow-glow-sm"
+                        isActive(item.url!) && "bg-gradient-to-r from-primary/20 to-transparent shadow-glow-sm"
                       )}
                     >
-                      <NavLink to={item.url} className="flex items-center justify-between w-full relative">
+                      <NavLink to={item.url!} className="flex items-center justify-between w-full relative">
                         {/* Hover gradient overlay */}
                         <div className="absolute inset-0 bg-gradient-to-r from-primary/10 to-transparent opacity-0 group-hover/item:opacity-100 transition-opacity duration-300 pointer-events-none" />
                         
                         {/* Active pulsing indicator */}
-                        {isActive(item.url) && (
+                        {isActive(item.url!) && (
                           <motion.div 
                             className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-primary rounded-r-full"
                             animate={{ 
@@ -332,18 +382,11 @@ export function AppSidebar() {
                             "h-4 w-4 transition-all duration-300",
                             "group-hover/item:scale-110 group-hover/item:rotate-3",
                             "group-hover/item:text-primary",
-                            isActive(item.url) && "text-primary"
+                            isActive(item.url!) && "text-primary"
                           )} />
                           {!collapsed && <span>{item.title}</span>}
                         </div>
-                        {!collapsed && (item as any).badge && unreadCount > 0 && (
-                          <Badge 
-                            variant="destructive" 
-                            className="h-5 min-w-[20px] px-1.5 text-xs relative z-10 animate-pulse"
-                          >
-                            {unreadCount > 99 ? "99+" : unreadCount}
-                          </Badge>
-                        )}
+                        {!collapsed && <SidebarBadge count={getBadgeCount(item.badge)} />}
                       </NavLink>
                     </SidebarMenuButton>
                   </SidebarMenuItem>

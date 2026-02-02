@@ -131,12 +131,14 @@ export default function Dashboard() {
                   value={formatCurrency(stats?.totalRevenue || 0)}
                   icon={<IndianRupee className="h-5 w-5 text-primary" />}
                   iconBg="bg-primary/10"
+                  animationDelay={0}
                 />
                 <KPICard
                   title="Total Sales"
                   value={(stats?.totalSales || 0).toLocaleString("en-IN")}
                   icon={<ShoppingCart className="h-5 w-5 text-success" />}
                   iconBg="bg-success/10"
+                  animationDelay={0.1}
                 />
                 {isAdmin && (
                   <KPICard
@@ -144,6 +146,7 @@ export default function Dashboard() {
                     value={(stats?.activeResellers || 0).toLocaleString("en-IN")}
                     icon={<Users className="h-5 w-5 text-info" />}
                     iconBg="bg-info/10"
+                    animationDelay={0.2}
                   />
                 )}
                 {isReseller && (
@@ -152,6 +155,7 @@ export default function Dashboard() {
                     value={formatCurrency(stats?.walletBalance || 0)}
                     icon={<Wallet className="h-5 w-5 text-info" />}
                     iconBg="bg-info/10"
+                    animationDelay={0.2}
                   />
                 )}
                 <KPICard
@@ -159,6 +163,7 @@ export default function Dashboard() {
                   value={formatCurrency(isReseller ? (stats?.myCommission || 0) : (stats?.totalCommissions || 0))}
                   icon={<CreditCard className="h-5 w-5 text-warning" />}
                   iconBg="bg-warning/10"
+                  animationDelay={0.3}
                 />
               </div>
             )}
