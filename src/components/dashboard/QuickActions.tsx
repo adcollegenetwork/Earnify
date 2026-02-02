@@ -48,12 +48,6 @@ export function QuickActions() {
 
   const resellerActions: QuickActionProps[] = [
     {
-      icon: <ShoppingCart className="h-4 w-4 text-primary" />,
-      label: "Quick Sale",
-      description: "Create a new sale order",
-      onClick: () => navigate("/orders/my-sales"),
-    },
-    {
       icon: <Link2 className="h-4 w-4 text-primary" />,
       label: "My Referrals",
       description: "Track your referral earnings",
