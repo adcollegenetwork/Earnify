@@ -20,7 +20,9 @@ import ReportsPage from "./pages/reports/ReportsPage";
 import MarketingList from "./pages/marketing/MarketingList";
 import NotificationsPage from "./pages/notifications/NotificationsPage";
 import SettingsPage from "./pages/settings/SettingsPage";
+import AuditLogsPage from "./pages/settings/AuditLogsPage";
 import BankAccountsPage from "./pages/kyc/BankAccountsPage";
+import KYCVerificationPage from "./pages/kyc/KYCVerificationPage";
 import ProfilePage from "./pages/profile/ProfilePage";
 import SupportPage from "./pages/support/SupportPage";
 import NotFound from "./pages/NotFound";
@@ -73,7 +75,9 @@ function AppRoutes() {
       <Route path="/marketing" element={<ProtectedRoute><MarketingList /></ProtectedRoute>} />
       <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
       <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
+      <Route path="/audit-logs" element={<ProtectedRoute><AuditLogsPage /></ProtectedRoute>} />
       <Route path="/bank-accounts" element={<ProtectedRoute><BankAccountsPage /></ProtectedRoute>} />
+      <Route path="/kyc-verification" element={<ProtectedRoute><KYCVerificationPage /></ProtectedRoute>} />
       <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
       <Route path="/support" element={<ProtectedRoute><SupportPage /></ProtectedRoute>} />
       <Route path="*" element={<NotFound />} />

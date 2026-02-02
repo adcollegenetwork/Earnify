@@ -19,6 +19,8 @@ import {
   HelpCircle,
   User,
   FolderOpen,
+  History,
+  ShieldCheck,
 } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
@@ -55,7 +57,14 @@ import {
 
 const adminNav = [
   { title: "Dashboard", url: "/", icon: LayoutDashboard },
-  { title: "Resellers", url: "/users/resellers", icon: Users },
+  { 
+    title: "Users", 
+    icon: Users,
+    items: [
+      { title: "Resellers", url: "/users/resellers", icon: Users },
+      { title: "KYC Verification", url: "/kyc-verification", icon: ShieldCheck },
+    ]
+  },
   { 
     title: "Courses", 
     icon: GraduationCap,
@@ -78,7 +87,14 @@ const adminNav = [
   { title: "Marketing", url: "/marketing", icon: Megaphone },
   { title: "Notifications", url: "/notifications", icon: Bell },
   { title: "Support", url: "/support", icon: HelpCircle },
-  { title: "Settings", url: "/settings", icon: Settings },
+  { 
+    title: "Settings", 
+    icon: Settings,
+    items: [
+      { title: "General", url: "/settings", icon: Settings },
+      { title: "Audit Logs", url: "/audit-logs", icon: History },
+    ]
+  },
 ];
 
 const resellerNav = [
