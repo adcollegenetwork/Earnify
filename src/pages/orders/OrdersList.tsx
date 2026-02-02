@@ -5,6 +5,7 @@ import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -57,6 +58,8 @@ import {
 } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { OrderCard } from "@/components/mobile/OrderCard";
 
 interface Order {
   id: string;
@@ -93,6 +96,7 @@ const orderStatusConfig: Record<string, { label: string; variant: "default" | "s
 };
 
 export default function OrdersList() {
+  const isMobile = useIsMobile();
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [paymentFilter, setPaymentFilter] = useState("all");
@@ -312,39 +316,49 @@ export default function OrdersList() {
           </Select>
         </div>
 
-        {/* Table */}
-        <div className="bg-card rounded-xl border border-border overflow-hidden">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Order</TableHead>
-                <TableHead>Customer</TableHead>
-                <TableHead>Course</TableHead>
-                <TableHead>Reseller</TableHead>
-                <TableHead>Amount</TableHead>
-                <TableHead>Payment</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Date</TableHead>
-                <TableHead className="w-[50px]"></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {isLoading ? (
+        {/* Mobile Cards / Desktop Table */}
+        {isLoading ? (
+          <div className="flex items-center justify-center py-10">
+            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary"></div>
+          </div>
+        ) : filteredOrders?.length === 0 ? (
+          <div className="text-center py-10 text-muted-foreground">
+            No orders found
+          </div>
+        ) : isMobile ? (
+          // Mobile: Card View
+          <div className="space-y-3">
+            {filteredOrders?.map((order) => (
+              <Card key={order.id} className="overflow-hidden">
+                <CardContent className="p-4">
+                  <OrderCard 
+                    order={order} 
+                    onViewDetail={openDetail}
+                    showReseller={true}
+                  />
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        ) : (
+          // Desktop: Table View
+          <div className="bg-card rounded-xl border border-border overflow-hidden">
+            <Table>
+              <TableHeader>
                 <TableRow>
-                  <TableCell colSpan={9} className="text-center py-10">
-                    <div className="flex items-center justify-center">
-                      <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary"></div>
-                    </div>
-                  </TableCell>
+                  <TableHead>Order</TableHead>
+                  <TableHead>Customer</TableHead>
+                  <TableHead>Course</TableHead>
+                  <TableHead>Reseller</TableHead>
+                  <TableHead>Amount</TableHead>
+                  <TableHead>Payment</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Date</TableHead>
+                  <TableHead className="w-[50px]"></TableHead>
                 </TableRow>
-              ) : filteredOrders?.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={9} className="text-center py-10 text-muted-foreground">
-                    No orders found
-                  </TableCell>
-                </TableRow>
-              ) : (
-                filteredOrders?.map((order) => {
+              </TableHeader>
+              <TableBody>
+                {filteredOrders?.map((order) => {
                   const paymentConfig = paymentStatusConfig[order.payment_status] || paymentStatusConfig.pending;
                   const orderConfig = orderStatusConfig[order.order_status] || orderStatusConfig.pending;
                   const PaymentIcon = paymentConfig.icon;
@@ -408,11 +422,11 @@ export default function OrdersList() {
                       </TableCell>
                     </TableRow>
                   );
-                })
-              )}
-            </TableBody>
-          </Table>
-        </div>
+                })}
+              </TableBody>
+            </Table>
+          </div>
+        )}
 
         {/* Order Detail Dialog */}
         <Dialog open={isDetailOpen} onOpenChange={setIsDetailOpen}>
