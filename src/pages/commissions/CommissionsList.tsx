@@ -56,6 +56,8 @@ import {
 import { format, differenceInDays } from "date-fns";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { CommissionCard } from "@/components/mobile/CommissionCard";
+import { TableSkeleton, CardSkeleton } from "@/components/ui/data-skeleton";
+import { EmptyState } from "@/components/ui/empty-state";
 
 interface Commission {
   id: string;
@@ -373,12 +375,20 @@ export default function CommissionsList() {
 
         {/* Mobile Cards / Desktop Table */}
         {isLoading ? (
-          <div className="flex items-center justify-center py-10">
-            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary"></div>
-          </div>
+          isMobile ? (
+            <CardSkeleton count={4} />
+          ) : (
+            <div className="bg-card rounded-xl border border-border overflow-hidden">
+              <TableSkeleton rows={6} columns={7} />
+            </div>
+          )
         ) : filteredCommissions?.length === 0 ? (
-          <div className="text-center py-10 text-muted-foreground">
-            No commissions found
+          <div className="bg-card rounded-xl border border-border">
+            <EmptyState
+              type="wallet"
+              title={searchQuery ? "No commissions found" : "No commissions yet"}
+              description={searchQuery ? "Try adjusting your search or filters" : "Commissions will appear here when sales are made."}
+            />
           </div>
         ) : isMobile ? (
           // Mobile: Card View
