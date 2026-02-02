@@ -25,8 +25,12 @@ import {
   Monitor,
   Layout,
   Globe,
+  Shield,
+  ShieldCheck,
 } from "lucide-react";
 import { toast } from "sonner";
+import { SecurityTab } from "@/components/settings/SecurityTab";
+import { PrivacyTab } from "@/components/settings/PrivacyTab";
 
 interface SettingValue {
   key: string;
@@ -46,11 +50,11 @@ function NotificationsTab({
   const getBoolean = (key: string) => settings[key] === "true";
 
   return (
-    <TabsContent value="notifications">
-      <Card>
+    <TabsContent value="notifications" className="animate-fade-in">
+      <Card className="card-hover">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Bell className="h-5 w-5" />
+            <Bell className="h-5 w-5 text-primary" />
             Email Notifications
           </CardTitle>
           <CardDescription>
@@ -59,7 +63,7 @@ function NotificationsTab({
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors">
               <div className="space-y-0.5">
                 <Label className="text-base">Order Confirmations</Label>
                 <p className="text-sm text-muted-foreground">
@@ -76,7 +80,7 @@ function NotificationsTab({
             
             <Separator />
             
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors">
               <div className="space-y-0.5">
                 <Label className="text-base">Commission Approvals</Label>
                 <p className="text-sm text-muted-foreground">
@@ -93,7 +97,7 @@ function NotificationsTab({
             
             <Separator />
             
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors">
               <div className="space-y-0.5">
                 <Label className="text-base">Payout Updates</Label>
                 <p className="text-sm text-muted-foreground">
@@ -110,7 +114,7 @@ function NotificationsTab({
             
             <Separator />
             
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors">
               <div className="space-y-0.5">
                 <Label className="text-base">KYC Status Updates</Label>
                 <p className="text-sm text-muted-foreground">
@@ -127,7 +131,7 @@ function NotificationsTab({
             
             <Separator />
             
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors">
               <div className="space-y-0.5">
                 <Label className="text-base">Weekly Summary</Label>
                 <p className="text-sm text-muted-foreground">
@@ -144,7 +148,7 @@ function NotificationsTab({
             
             <Separator />
             
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors">
               <div className="space-y-0.5">
                 <Label className="text-base">Marketing & Announcements</Label>
                 <p className="text-sm text-muted-foreground">
@@ -194,6 +198,9 @@ function AppearanceTab() {
   const [language, setLanguage] = useState(() => {
     return localStorage.getItem("app-language") || "en";
   });
+  const [reduceMotion, setReduceMotion] = useState(() => {
+    return localStorage.getItem("reduce-motion") === "true";
+  });
 
   const handleSidebarChange = (collapsed: boolean) => {
     setSidebarCollapsed(collapsed);
@@ -219,6 +226,13 @@ function AppearanceTab() {
     toast.success(`Language changed to ${LANGUAGES.find(l => l.code === lang)?.name || lang}`);
   };
 
+  const handleReduceMotionChange = (reduce: boolean) => {
+    setReduceMotion(reduce);
+    localStorage.setItem("reduce-motion", String(reduce));
+    document.documentElement.setAttribute("data-reduce-motion", String(reduce));
+    toast.success(reduce ? "Animations reduced" : "Animations enabled");
+  };
+
   // Apply saved preferences on mount
   useEffect(() => {
     if (fontSize) {
@@ -230,14 +244,17 @@ function AppearanceTab() {
     if (language) {
       document.documentElement.setAttribute("lang", language);
     }
+    if (reduceMotion) {
+      document.documentElement.setAttribute("data-reduce-motion", String(reduceMotion));
+    }
   }, []);
 
   return (
-    <TabsContent value="appearance">
-      <Card>
+    <TabsContent value="appearance" className="animate-fade-in">
+      <Card className="card-hover">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Palette className="h-5 w-5" />
+            <Palette className="h-5 w-5 text-primary" />
             Appearance Settings
           </CardTitle>
           <CardDescription>
@@ -254,7 +271,7 @@ function AppearanceTab() {
             <div className="grid grid-cols-3 gap-3">
               <Button
                 variant={theme === "light" ? "default" : "outline"}
-                className="flex flex-col gap-2 h-auto py-4"
+                className="flex flex-col gap-2 h-auto py-4 transition-all hover:scale-105"
                 onClick={() => setTheme("light")}
               >
                 <Sun className="h-5 w-5" />
@@ -262,7 +279,7 @@ function AppearanceTab() {
               </Button>
               <Button
                 variant={theme === "dark" ? "default" : "outline"}
-                className="flex flex-col gap-2 h-auto py-4"
+                className="flex flex-col gap-2 h-auto py-4 transition-all hover:scale-105"
                 onClick={() => setTheme("dark")}
               >
                 <Moon className="h-5 w-5" />
@@ -270,7 +287,7 @@ function AppearanceTab() {
               </Button>
               <Button
                 variant={theme === "system" ? "default" : "outline"}
-                className="flex flex-col gap-2 h-auto py-4"
+                className="flex flex-col gap-2 h-auto py-4 transition-all hover:scale-105"
                 onClick={() => setTheme("system")}
               >
                 <Monitor className="h-5 w-5" />
@@ -290,7 +307,7 @@ function AppearanceTab() {
             <div className="grid grid-cols-3 gap-3">
               <Button
                 variant={fontSize === "small" ? "default" : "outline"}
-                className="flex flex-col gap-2 h-auto py-4"
+                className="flex flex-col gap-2 h-auto py-4 transition-all hover:scale-105"
                 onClick={() => handleFontSizeChange("small")}
               >
                 <span className="text-xs font-medium">Aa</span>
@@ -298,7 +315,7 @@ function AppearanceTab() {
               </Button>
               <Button
                 variant={fontSize === "medium" ? "default" : "outline"}
-                className="flex flex-col gap-2 h-auto py-4"
+                className="flex flex-col gap-2 h-auto py-4 transition-all hover:scale-105"
                 onClick={() => handleFontSizeChange("medium")}
               >
                 <span className="text-sm font-medium">Aa</span>
@@ -306,7 +323,7 @@ function AppearanceTab() {
               </Button>
               <Button
                 variant={fontSize === "large" ? "default" : "outline"}
-                className="flex flex-col gap-2 h-auto py-4"
+                className="flex flex-col gap-2 h-auto py-4 transition-all hover:scale-105"
                 onClick={() => handleFontSizeChange("large")}
               >
                 <span className="text-base font-medium">Aa</span>
@@ -326,7 +343,7 @@ function AppearanceTab() {
             <div className="grid grid-cols-3 gap-3">
               <Button
                 variant={density === "compact" ? "default" : "outline"}
-                className="flex flex-col gap-2 h-auto py-4"
+                className="flex flex-col gap-2 h-auto py-4 transition-all hover:scale-105"
                 onClick={() => handleDensityChange("compact")}
               >
                 <div className="flex flex-col gap-0.5">
@@ -338,7 +355,7 @@ function AppearanceTab() {
               </Button>
               <Button
                 variant={density === "comfortable" ? "default" : "outline"}
-                className="flex flex-col gap-2 h-auto py-4"
+                className="flex flex-col gap-2 h-auto py-4 transition-all hover:scale-105"
                 onClick={() => handleDensityChange("comfortable")}
               >
                 <div className="flex flex-col gap-1">
@@ -350,7 +367,7 @@ function AppearanceTab() {
               </Button>
               <Button
                 variant={density === "spacious" ? "default" : "outline"}
-                className="flex flex-col gap-2 h-auto py-4"
+                className="flex flex-col gap-2 h-auto py-4 transition-all hover:scale-105"
                 onClick={() => handleDensityChange("spacious")}
               >
                 <div className="flex flex-col gap-1.5">
@@ -394,16 +411,16 @@ function AppearanceTab() {
 
           <Separator />
 
-          {/* Layout Options */}
+          {/* Layout & Animation Options */}
           <div className="space-y-4">
             <div>
-              <Label className="text-base">Layout</Label>
+              <Label className="text-base">Layout & Accessibility</Label>
               <p className="text-sm text-muted-foreground">
-                Customize the application layout
+                Customize the application layout and accessibility features
               </p>
             </div>
             
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors">
               <div className="space-y-0.5">
                 <Label className="flex items-center gap-2">
                   <Layout className="h-4 w-4" />
@@ -416,6 +433,21 @@ function AppearanceTab() {
               <Switch
                 checked={sidebarCollapsed}
                 onCheckedChange={handleSidebarChange}
+              />
+            </div>
+
+            <div className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors">
+              <div className="space-y-0.5">
+                <Label className="flex items-center gap-2">
+                  Reduce Motion
+                </Label>
+                <p className="text-sm text-muted-foreground">
+                  Minimize animations for accessibility
+                </p>
+              </div>
+              <Switch
+                checked={reduceMotion}
+                onCheckedChange={handleReduceMotionChange}
               />
             </div>
           </div>
@@ -500,6 +532,7 @@ export default function SettingsPage() {
           <Button
             onClick={handleSave}
             disabled={!hasChanges || updateMutation.isPending}
+            className="transition-all hover:scale-105"
           >
             <Save className="h-4 w-4 mr-2" />
             {updateMutation.isPending ? "Saving..." : "Save Changes"}
@@ -512,13 +545,21 @@ export default function SettingsPage() {
             <TabsTrigger value="payout">Payout</TabsTrigger>
             <TabsTrigger value="notifications">Notifications</TabsTrigger>
             <TabsTrigger value="appearance">Appearance</TabsTrigger>
+            <TabsTrigger value="security" className="flex items-center gap-1">
+              <Shield className="h-3.5 w-3.5" />
+              Security
+            </TabsTrigger>
+            <TabsTrigger value="privacy" className="flex items-center gap-1">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              Privacy
+            </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="general">
-            <Card>
+          <TabsContent value="general" className="animate-fade-in">
+            <Card className="card-hover">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <Building2 className="h-5 w-5" />
+                  <Building2 className="h-5 w-5 text-primary" />
                   General Settings
                 </CardTitle>
                 <CardDescription>
@@ -537,6 +578,7 @@ export default function SettingsPage() {
                       value={getSetting("company_name")}
                       onChange={(e) => handleChange("company_name", e.target.value)}
                       placeholder="Your company name"
+                      className="transition-all focus:ring-2 focus:ring-primary/20"
                     />
                   </div>
 
@@ -551,6 +593,7 @@ export default function SettingsPage() {
                       value={getSetting("support_email")}
                       onChange={(e) => handleChange("support_email", e.target.value)}
                       placeholder="support@yourcompany.com"
+                      className="transition-all focus:ring-2 focus:ring-primary/20"
                     />
                   </div>
                 </div>
@@ -559,11 +602,11 @@ export default function SettingsPage() {
           </TabsContent>
 
 
-          <TabsContent value="payout">
-            <Card>
+          <TabsContent value="payout" className="animate-fade-in">
+            <Card className="card-hover">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <IndianRupee className="h-5 w-5" />
+                  <IndianRupee className="h-5 w-5 text-primary" />
                   Payout Settings
                 </CardTitle>
                 <CardDescription>
@@ -585,6 +628,7 @@ export default function SettingsPage() {
                       value={getSetting("payout_hold_days")}
                       onChange={(e) => handleChange("payout_hold_days", e.target.value)}
                       placeholder="7"
+                      className="transition-all focus:ring-2 focus:ring-primary/20"
                     />
                     <p className="text-xs text-muted-foreground">
                       Number of days to hold payout before approval
@@ -603,6 +647,7 @@ export default function SettingsPage() {
                       value={getSetting("minimum_payout_amount")}
                       onChange={(e) => handleChange("minimum_payout_amount", e.target.value)}
                       placeholder="500"
+                      className="transition-all focus:ring-2 focus:ring-primary/20"
                     />
                     <p className="text-xs text-muted-foreground">
                       Minimum wallet balance required to request payout
@@ -615,13 +660,15 @@ export default function SettingsPage() {
 
           <NotificationsTab settings={settings} handleChange={handleChange} />
           <AppearanceTab />
+          <SecurityTab />
+          <PrivacyTab />
         </Tabs>
 
         {/* Info Card */}
-        <Card>
+        <Card className="card-hover">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Settings className="h-5 w-5" />
+              <Settings className="h-5 w-5 text-primary" />
               Settings Information
             </CardTitle>
           </CardHeader>
