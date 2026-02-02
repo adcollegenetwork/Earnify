@@ -1,7 +1,7 @@
 import { 
   LayoutDashboard, 
   Users, 
-  GraduationCap, 
+  Package, 
   ShoppingCart, 
   Wallet, 
   CreditCard,
@@ -20,10 +20,12 @@ import {
   FolderOpen,
   History,
   ShieldCheck,
+  Tag,
 } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth";
+import { useRealtimeOrders } from "@/hooks/useRealtimeOrders";
 import {
   Sidebar,
   SidebarContent,
@@ -53,6 +55,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Badge } from "@/components/ui/badge";
 
 const adminNav = [
   { title: "Dashboard", url: "/", icon: LayoutDashboard },
@@ -65,14 +68,15 @@ const adminNav = [
     ]
   },
   { 
-    title: "Courses", 
-    icon: GraduationCap,
+    title: "Products", 
+    icon: Package,
     items: [
-      { title: "All Courses", url: "/courses", icon: GraduationCap },
+      { title: "All Products", url: "/courses", icon: Package },
       { title: "Categories", url: "/categories", icon: FolderOpen },
+      { title: "Tags", url: "/tags", icon: Tag },
     ]
   },
-  { title: "Orders", url: "/orders", icon: ShoppingCart },
+  { title: "Orders", url: "/orders", icon: ShoppingCart, badge: true },
   { title: "Commissions", url: "/commissions", icon: Wallet },
   { 
     title: "Payouts", 
@@ -97,7 +101,7 @@ const adminNav = [
 
 const resellerNav = [
   { title: "Dashboard", url: "/", icon: LayoutDashboard },
-  { title: "Products", url: "/products", icon: GraduationCap },
+  { title: "Products", url: "/products", icon: Package },
   { title: "My Sales", url: "/my-sales", icon: ShoppingCart },
   { title: "My Commissions", url: "/commissions", icon: Wallet },
   { title: "Payouts", url: "/payouts", icon: CreditCard },
@@ -118,6 +122,7 @@ export function AppSidebar() {
   const location = useLocation();
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
+  const { unreadCount } = useRealtimeOrders();
 
   // Get navigation based on role
   const getNavItems = () => {
@@ -218,9 +223,16 @@ export function AppSidebar() {
                         location.pathname === item.url && "bg-sidebar-accent text-sidebar-accent-foreground font-medium"
                       )}
                     >
-                      <NavLink to={item.url}>
-                        <item.icon className="h-4 w-4" />
-                        {!collapsed && <span>{item.title}</span>}
+                      <NavLink to={item.url} className="flex items-center justify-between w-full">
+                        <div className="flex items-center gap-2">
+                          <item.icon className="h-4 w-4" />
+                          {!collapsed && <span>{item.title}</span>}
+                        </div>
+                        {!collapsed && (item as any).badge && unreadCount > 0 && (
+                          <Badge variant="destructive" className="h-5 min-w-[20px] px-1.5 text-xs">
+                            {unreadCount > 99 ? "99+" : unreadCount}
+                          </Badge>
+                        )}
                       </NavLink>
                     </SidebarMenuButton>
                   </SidebarMenuItem>

@@ -16,12 +16,11 @@ import {
 import { SaleDialog } from "@/components/sales/SaleDialog";
 import { 
   Search, 
-  GraduationCap,
+  Package,
   IndianRupee,
   Percent,
   Filter,
   Loader2,
-  Package,
   ShoppingCart,
   Eye,
   EyeOff,
@@ -189,7 +188,7 @@ export default function ProductsPage() {
           <div className="bg-card rounded-xl border border-border p-5">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-lg bg-success/10 flex items-center justify-center">
-                <GraduationCap className="h-5 w-5 text-success" />
+                <Package className="h-5 w-5 text-success" />
               </div>
               <div>
                 <p className="text-2xl font-bold">{categories.length}</p>
@@ -269,9 +268,17 @@ export default function ProductsPage() {
                   <Card key={course.id} className="overflow-hidden hover:shadow-lg transition-shadow">
                     <CardHeader className="pb-3">
                       <div className="flex items-start gap-3">
-                        <div className="h-12 w-12 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
-                          <GraduationCap className="h-6 w-6 text-primary" />
-                        </div>
+                        {course.thumbnail_url ? (
+                          <img 
+                            src={course.thumbnail_url} 
+                            alt={course.name}
+                            className="h-12 w-12 rounded-lg object-cover flex-shrink-0"
+                          />
+                        ) : (
+                          <div className="h-12 w-12 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                            <Package className="h-6 w-6 text-primary" />
+                          </div>
+                        )}
                         <div className="flex-1 min-w-0">
                           <CardTitle className="text-base line-clamp-2">{course.name}</CardTitle>
                           {course.description && (
