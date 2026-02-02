@@ -24,6 +24,7 @@ import {
   Moon,
   Monitor,
   Layout,
+  Globe,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -164,6 +165,20 @@ function NotificationsTab({
   );
 }
 
+// Language options
+const LANGUAGES = [
+  { code: "en", name: "English", nativeName: "English", flag: "🇺🇸" },
+  { code: "hi", name: "Hindi", nativeName: "हिन्दी", flag: "🇮🇳" },
+  { code: "ta", name: "Tamil", nativeName: "தமிழ்", flag: "🇮🇳" },
+  { code: "te", name: "Telugu", nativeName: "తెలుగు", flag: "🇮🇳" },
+  { code: "bn", name: "Bengali", nativeName: "বাংলা", flag: "🇮🇳" },
+  { code: "mr", name: "Marathi", nativeName: "मराठी", flag: "🇮🇳" },
+  { code: "gu", name: "Gujarati", nativeName: "ગુજરાતી", flag: "🇮🇳" },
+  { code: "kn", name: "Kannada", nativeName: "ಕನ್ನಡ", flag: "🇮🇳" },
+  { code: "ml", name: "Malayalam", nativeName: "മലയാളം", flag: "🇮🇳" },
+  { code: "pa", name: "Punjabi", nativeName: "ਪੰਜਾਬੀ", flag: "🇮🇳" },
+];
+
 // Appearance Tab Component
 function AppearanceTab() {
   const { theme, setTheme } = useTheme();
@@ -175,6 +190,9 @@ function AppearanceTab() {
   });
   const [density, setDensity] = useState(() => {
     return localStorage.getItem("app-density") || "comfortable";
+  });
+  const [language, setLanguage] = useState(() => {
+    return localStorage.getItem("app-language") || "en";
   });
 
   const handleSidebarChange = (collapsed: boolean) => {
@@ -194,6 +212,13 @@ function AppearanceTab() {
     document.documentElement.setAttribute("data-density", value);
   };
 
+  const handleLanguageChange = (lang: string) => {
+    setLanguage(lang);
+    localStorage.setItem("app-language", lang);
+    document.documentElement.setAttribute("lang", lang);
+    toast.success(`Language changed to ${LANGUAGES.find(l => l.code === lang)?.name || lang}`);
+  };
+
   // Apply saved preferences on mount
   useEffect(() => {
     if (fontSize) {
@@ -201,6 +226,9 @@ function AppearanceTab() {
     }
     if (density) {
       document.documentElement.setAttribute("data-density", density);
+    }
+    if (language) {
+      document.documentElement.setAttribute("lang", language);
     }
   }, []);
 
@@ -333,6 +361,35 @@ function AppearanceTab() {
                 <span>Spacious</span>
               </Button>
             </div>
+          </div>
+
+          <Separator />
+
+          {/* Language Selection */}
+          <div className="space-y-3">
+            <Label className="text-base flex items-center gap-2">
+              <Globe className="h-4 w-4" />
+              Language / Locale
+            </Label>
+            <p className="text-sm text-muted-foreground">
+              Choose your preferred language for the application
+            </p>
+            <Select value={language} onValueChange={handleLanguageChange}>
+              <SelectTrigger className="w-full max-w-xs">
+                <SelectValue placeholder="Select language" />
+              </SelectTrigger>
+              <SelectContent>
+                {LANGUAGES.map((lang) => (
+                  <SelectItem key={lang.code} value={lang.code}>
+                    <span className="flex items-center gap-2">
+                      <span>{lang.flag}</span>
+                      <span>{lang.name}</span>
+                      <span className="text-muted-foreground">({lang.nativeName})</span>
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           <Separator />
