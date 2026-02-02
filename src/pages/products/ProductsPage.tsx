@@ -14,6 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { SaleDialog } from "@/components/sales/SaleDialog";
+import { ProductTagBadge } from "@/components/products/ProductTagBadge";
 import { 
   Search, 
   Package,
@@ -26,6 +27,14 @@ import {
   EyeOff,
 } from "lucide-react";
 
+interface ProductTag {
+  id: string;
+  name: string;
+  badge_color: string;
+  badge_text_color: string | null;
+  discount_percentage: number | null;
+}
+
 interface CourseWithCommission {
   id: string;
   name: string;
@@ -37,6 +46,7 @@ interface CourseWithCommission {
   category_name: string | null;
   commission_type: string | null;
   commission_value: number | null;
+  tags: ProductTag[];
 }
 
 interface Category {
@@ -63,7 +73,7 @@ export default function ProductsPage() {
     });
   };
 
-  // Fetch active courses with their commission (now stored directly on course)
+  // Fetch active courses with their commission and tags
   const { data: courses = [], isLoading } = useQuery({
     queryKey: ["reseller-products"],
     queryFn: async () => {
@@ -74,6 +84,21 @@ export default function ProductsPage() {
         .order("name");
 
       if (coursesError) throw coursesError;
+
+      // Fetch all course tags with their tag details
+      const { data: courseTagsData } = await supabase
+        .from("course_tags")
+        .select("course_id, tag:product_tags(*)");
+
+      // Create a map of course_id to tags
+      const courseTagsMap = new Map<string, ProductTag[]>();
+      courseTagsData?.forEach(ct => {
+        if (ct.tag && ct.course_id) {
+          const existing = courseTagsMap.get(ct.course_id) || [];
+          existing.push(ct.tag as ProductTag);
+          courseTagsMap.set(ct.course_id, existing);
+        }
+      });
 
       const coursesWithCommission: CourseWithCommission[] = (coursesData || []).map(course => ({
         id: course.id,
@@ -86,6 +111,7 @@ export default function ProductsPage() {
         category_name: course.category?.name || null,
         commission_type: course.commission_type || null,
         commission_value: course.commission_value || null,
+        tags: courseTagsMap.get(course.id) || [],
       }));
 
       return coursesWithCommission;
@@ -267,6 +293,21 @@ export default function ProductsPage() {
                 return (
                   <Card key={course.id} className="overflow-hidden hover:shadow-lg transition-shadow">
                     <CardHeader className="pb-3">
+                      {/* Tags at the top */}
+                      {course.tags.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 mb-3">
+                          {course.tags.map((tag) => (
+                            <ProductTagBadge
+                              key={tag.id}
+                              name={tag.name}
+                              badgeColor={tag.badge_color}
+                              badgeTextColor={tag.badge_text_color || undefined}
+                              discountPercentage={tag.discount_percentage}
+                              size="sm"
+                            />
+                          ))}
+                        </div>
+                      )}
                       <div className="flex items-start gap-3">
                         {course.thumbnail_url ? (
                           <img 

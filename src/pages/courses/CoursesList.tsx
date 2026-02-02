@@ -141,9 +141,22 @@ export default function CoursesList() {
     },
   });
 
+  const { data: availableTags = [] } = useQuery({
+    queryKey: ["product-tags"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("product_tags")
+        .select("*")
+        .eq("is_active", true)
+        .order("name");
+      if (error) throw error;
+      return data as ProductTag[];
+    },
+  });
+
   const createCourse = useMutation({
     mutationFn: async (data: typeof formData) => {
-      const { error } = await supabase.from("courses").insert({
+      const { data: newCourse, error } = await supabase.from("courses").insert({
         name: data.name,
         description: data.description || null,
         price: parseFloat(data.price),
@@ -153,8 +166,18 @@ export default function CoursesList() {
         commission_type: data.commission_type,
         commission_value: data.commission_value ? parseFloat(data.commission_value) : 0,
         thumbnail_url: data.thumbnail_url,
-      });
+      }).select().single();
       if (error) throw error;
+      
+      // Insert course tags
+      if (data.selectedTags.length > 0 && newCourse) {
+        const tagInserts = data.selectedTags.map(tagId => ({
+          course_id: newCourse.id,
+          tag_id: tagId,
+        }));
+        const { error: tagError } = await supabase.from("course_tags").insert(tagInserts);
+        if (tagError) throw tagError;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["courses"] });
@@ -185,6 +208,17 @@ export default function CoursesList() {
         })
         .eq("id", id);
       if (error) throw error;
+      
+      // Update course tags: delete existing and insert new
+      await supabase.from("course_tags").delete().eq("course_id", id);
+      if (data.selectedTags.length > 0) {
+        const tagInserts = data.selectedTags.map(tagId => ({
+          course_id: id,
+          tag_id: tagId,
+        }));
+        const { error: tagError } = await supabase.from("course_tags").insert(tagInserts);
+        if (tagError) throw tagError;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["courses"] });
@@ -263,8 +297,17 @@ export default function CoursesList() {
     });
   };
 
-  const openEditDialog = (course: Course) => {
+  const openEditDialog = async (course: Course) => {
     setSelectedCourse(course);
+    
+    // Fetch existing tags for this course
+    const { data: existingTags } = await supabase
+      .from("course_tags")
+      .select("tag_id")
+      .eq("course_id", course.id);
+    
+    const tagIds = existingTags?.map(t => t.tag_id) || [];
+    
     setFormData({
       name: course.name,
       description: course.description || "",
@@ -275,7 +318,7 @@ export default function CoursesList() {
       commission_type: (course.commission_type as "percentage" | "fixed") || "percentage",
       commission_value: course.commission_value?.toString() || "",
       thumbnail_url: course.thumbnail_url,
-      selectedTags: [],
+      selectedTags: tagIds,
     });
     setIsEditOpen(true);
   };
@@ -406,6 +449,45 @@ export default function CoursesList() {
                         onChange={(e) => setFormData({ ...formData, sale_price: e.target.value })}
                         placeholder="7999"
                       />
+                    </div>
+                  </div>
+                  
+                  {/* Product Tags */}
+                  <div className="space-y-2">
+                    <Label>Product Tags</Label>
+                    <div className="flex flex-wrap gap-2 p-3 border border-border rounded-lg bg-background">
+                      {availableTags.length === 0 ? (
+                        <p className="text-sm text-muted-foreground">No tags available</p>
+                      ) : (
+                        availableTags.map((tag) => {
+                          const isSelected = formData.selectedTags.includes(tag.id);
+                          return (
+                            <button
+                              key={tag.id}
+                              type="button"
+                              onClick={() => {
+                                setFormData(prev => ({
+                                  ...prev,
+                                  selectedTags: isSelected
+                                    ? prev.selectedTags.filter(id => id !== tag.id)
+                                    : [...prev.selectedTags, tag.id]
+                                }));
+                              }}
+                              className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium transition-all ${
+                                isSelected 
+                                  ? 'ring-2 ring-offset-2 ring-primary' 
+                                  : 'opacity-60 hover:opacity-100'
+                              }`}
+                              style={{
+                                backgroundColor: tag.badge_color,
+                                color: tag.badge_text_color || '#FFFFFF',
+                              }}
+                            >
+                              {tag.discount_percentage ? `${tag.discount_percentage}% OFF` : tag.name}
+                            </button>
+                          );
+                        })
+                      )}
                     </div>
                   </div>
                   
@@ -662,6 +744,45 @@ export default function CoursesList() {
                     value={formData.sale_price}
                     onChange={(e) => setFormData({ ...formData, sale_price: e.target.value })}
                   />
+                </div>
+              </div>
+              
+              {/* Product Tags */}
+              <div className="space-y-2">
+                <Label>Product Tags</Label>
+                <div className="flex flex-wrap gap-2 p-3 border border-border rounded-lg bg-background">
+                  {availableTags.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">No tags available</p>
+                  ) : (
+                    availableTags.map((tag) => {
+                      const isSelected = formData.selectedTags.includes(tag.id);
+                      return (
+                        <button
+                          key={tag.id}
+                          type="button"
+                          onClick={() => {
+                            setFormData(prev => ({
+                              ...prev,
+                              selectedTags: isSelected
+                                ? prev.selectedTags.filter(id => id !== tag.id)
+                                : [...prev.selectedTags, tag.id]
+                            }));
+                          }}
+                          className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium transition-all ${
+                            isSelected 
+                              ? 'ring-2 ring-offset-2 ring-primary' 
+                              : 'opacity-60 hover:opacity-100'
+                          }`}
+                          style={{
+                            backgroundColor: tag.badge_color,
+                            color: tag.badge_text_color || '#FFFFFF',
+                          }}
+                        >
+                          {tag.discount_percentage ? `${tag.discount_percentage}% OFF` : tag.name}
+                        </button>
+                      );
+                    })
+                  )}
                 </div>
               </div>
               
