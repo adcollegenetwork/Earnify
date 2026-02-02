@@ -8,9 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { KYCDocumentUpload } from "@/components/profile/KYCDocumentUpload";
+import { AvatarUpload } from "@/components/profile/AvatarUpload";
 import {
   User,
   Save,
@@ -65,14 +65,6 @@ export default function ProfilePage() {
     updateMutation.mutate(formData);
   };
 
-  const getInitials = (name: string) => {
-    return name
-      .split(" ")
-      .map((n) => n[0])
-      .join("")
-      .toUpperCase()
-      .slice(0, 2);
-  };
 
   const getRoleBadge = () => {
     switch (role) {
@@ -92,19 +84,18 @@ export default function ProfilePage() {
     >
       <div className="max-w-3xl space-y-6">
         {/* Profile Header */}
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center gap-6">
-              <Avatar className="h-20 w-20">
-                <AvatarImage src={profile?.avatar_url || ""} />
-                <AvatarFallback className="text-2xl bg-primary text-primary-foreground">
-                  {profile?.full_name ? getInitials(profile.full_name) : "U"}
-                </AvatarFallback>
-              </Avatar>
-              <div className="flex-1">
+        <Card className="overflow-hidden">
+          <div className="h-24 bg-gradient-to-r from-primary/20 via-primary/10 to-primary/5" />
+          <CardContent className="pt-0">
+            <div className="flex flex-col sm:flex-row items-center sm:items-end gap-4 -mt-12">
+              <AvatarUpload
+                currentAvatarUrl={profile?.avatar_url}
+                fullName={profile?.full_name}
+              />
+              <div className="flex-1 text-center sm:text-left pb-2">
                 <h2 className="text-2xl font-bold">{profile?.full_name || "User"}</h2>
                 <p className="text-muted-foreground">{profile?.email}</p>
-                <div className="flex items-center gap-2 mt-2">
+                <div className="flex items-center justify-center sm:justify-start gap-2 mt-2 flex-wrap">
                   <Badge variant="outline" className={roleBadge.color}>
                     <Shield className="h-3 w-3 mr-1" />
                     {roleBadge.label}
