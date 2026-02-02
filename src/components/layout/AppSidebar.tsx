@@ -19,6 +19,8 @@ import {
   History,
   Tag,
   MapPin,
+  Globe,
+  ExternalLink,
 } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
@@ -150,6 +152,14 @@ const adminNav: NavItem[] = [
     items: [
       { title: "Reports", url: "/reports", icon: BarChart3 },
       { title: "Sales Geography", url: "/analytics/geography", icon: MapPin },
+    ]
+  },
+  { 
+    title: "Website", 
+    icon: Globe,
+    items: [
+      { title: "View Website", url: "/website", icon: ExternalLink },
+      { title: "Edit Content", url: "/settings?tab=website", icon: Settings },
     ]
   },
   { title: "Notifications", url: "/notifications", icon: Bell, badge: "notifications" as BadgeType },

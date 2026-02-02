@@ -836,7 +836,9 @@ export type Database = {
       }
       reseller_details: {
         Row: {
+          aadhaar_back_url: string | null
           aadhaar_document_url: string | null
+          aadhaar_front_url: string | null
           aadhaar_number: string | null
           aadhaar_verified: boolean | null
           admin_read_at: string | null
@@ -851,6 +853,7 @@ export type Database = {
           pan_number: string | null
           pan_verified: boolean | null
           pincode: string | null
+          profile_photo_url: string | null
           referral_code: string
           region: string | null
           sales_count: number | null
@@ -862,7 +865,9 @@ export type Database = {
           wallet_balance: number | null
         }
         Insert: {
+          aadhaar_back_url?: string | null
           aadhaar_document_url?: string | null
+          aadhaar_front_url?: string | null
           aadhaar_number?: string | null
           aadhaar_verified?: boolean | null
           admin_read_at?: string | null
@@ -877,6 +882,7 @@ export type Database = {
           pan_number?: string | null
           pan_verified?: boolean | null
           pincode?: string | null
+          profile_photo_url?: string | null
           referral_code: string
           region?: string | null
           sales_count?: number | null
@@ -888,7 +894,9 @@ export type Database = {
           wallet_balance?: number | null
         }
         Update: {
+          aadhaar_back_url?: string | null
           aadhaar_document_url?: string | null
+          aadhaar_front_url?: string | null
           aadhaar_number?: string | null
           aadhaar_verified?: boolean | null
           admin_read_at?: string | null
@@ -903,6 +911,7 @@ export type Database = {
           pan_number?: string | null
           pan_verified?: boolean | null
           pincode?: string | null
+          profile_photo_url?: string | null
           referral_code?: string
           region?: string | null
           sales_count?: number | null
@@ -1061,6 +1070,36 @@ export type Database = {
           reference_type?: string | null
           reseller_id?: string
           type?: string
+        }
+        Relationships: []
+      }
+      website_content: {
+        Row: {
+          content: Json
+          created_at: string | null
+          id: string
+          is_active: boolean | null
+          section_key: string
+          sort_order: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          content?: Json
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          section_key: string
+          sort_order?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          content?: Json
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          section_key?: string
+          sort_order?: number | null
+          updated_at?: string | null
         }
         Relationships: []
       }
