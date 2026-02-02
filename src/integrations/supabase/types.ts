@@ -134,6 +134,33 @@ export type Database = {
         }
         Relationships: []
       }
+      branding_settings: {
+        Row: {
+          created_at: string | null
+          id: string
+          setting_key: string
+          setting_value: Json
+          updated_at: string | null
+          updated_by: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          setting_key: string
+          setting_value: Json
+          updated_at?: string | null
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          setting_key?: string
+          setting_value?: Json
+          updated_at?: string | null
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       commission_rules: {
         Row: {
           course_id: string | null
@@ -338,6 +365,7 @@ export type Database = {
       }
       kyc_verifications: {
         Row: {
+          admin_read_at: string | null
           created_at: string
           document_number: string | null
           document_type: string
@@ -351,6 +379,7 @@ export type Database = {
           verified_by: string | null
         }
         Insert: {
+          admin_read_at?: string | null
           created_at?: string
           document_number?: string | null
           document_type: string
@@ -364,6 +393,7 @@ export type Database = {
           verified_by?: string | null
         }
         Update: {
+          admin_read_at?: string | null
           created_at?: string
           document_number?: string | null
           document_type?: string
@@ -508,6 +538,7 @@ export type Database = {
       }
       orders: {
         Row: {
+          admin_read_at: string | null
           amount: number
           course_id: string | null
           created_at: string | null
@@ -527,6 +558,7 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          admin_read_at?: string | null
           amount: number
           course_id?: string | null
           created_at?: string | null
@@ -546,6 +578,7 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          admin_read_at?: string | null
           amount?: number
           course_id?: string | null
           created_at?: string | null
@@ -678,9 +711,11 @@ export type Database = {
           aadhaar_document_url: string | null
           aadhaar_number: string | null
           aadhaar_verified: boolean | null
+          admin_read_at: string | null
           affiliate_link: string | null
           created_at: string
           id: string
+          kyc_approval_acknowledged: boolean | null
           kyc_status: string | null
           kyc_verified_at: string | null
           kyc_verified_by: string | null
@@ -700,9 +735,11 @@ export type Database = {
           aadhaar_document_url?: string | null
           aadhaar_number?: string | null
           aadhaar_verified?: boolean | null
+          admin_read_at?: string | null
           affiliate_link?: string | null
           created_at?: string
           id?: string
+          kyc_approval_acknowledged?: boolean | null
           kyc_status?: string | null
           kyc_verified_at?: string | null
           kyc_verified_by?: string | null
@@ -722,9 +759,11 @@ export type Database = {
           aadhaar_document_url?: string | null
           aadhaar_number?: string | null
           aadhaar_verified?: boolean | null
+          admin_read_at?: string | null
           affiliate_link?: string | null
           created_at?: string
           id?: string
+          kyc_approval_acknowledged?: boolean | null
           kyc_status?: string | null
           kyc_verified_at?: string | null
           kyc_verified_by?: string | null
@@ -744,6 +783,7 @@ export type Database = {
       }
       support_tickets: {
         Row: {
+          admin_read_at: string | null
           assigned_to: string | null
           category: string
           created_at: string
@@ -759,6 +799,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          admin_read_at?: string | null
           assigned_to?: string | null
           category?: string
           created_at?: string
@@ -774,6 +815,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          admin_read_at?: string | null
           assigned_to?: string | null
           category?: string
           created_at?: string

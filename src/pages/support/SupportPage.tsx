@@ -58,9 +58,11 @@ import {
   AlertCircle,
   Send,
   Ticket,
+  User,
 } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 
 const statusStyles: Record<string, string> = {
   open: "bg-blue-500/10 text-blue-600 border-blue-500/20",
@@ -85,6 +87,21 @@ const categories = [
   { value: "other", label: "Other" },
 ];
 
+interface TicketWithReseller {
+  id: string;
+  ticket_number: string;
+  subject: string;
+  description: string;
+  category: string;
+  priority: string;
+  status: string;
+  user_id: string;
+  created_at: string;
+  updated_at: string;
+  admin_read_at: string | null;
+  reseller_name: string | null;
+}
+
 export default function SupportPage() {
   const { user, isAdmin } = useAuth();
   const queryClient = useQueryClient();
@@ -92,7 +109,7 @@ export default function SupportPage() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [selectedTicket, setSelectedTicket] = useState<any>(null);
+  const [selectedTicket, setSelectedTicket] = useState<TicketWithReseller | null>(null);
   const [newMessage, setNewMessage] = useState("");
   const [formData, setFormData] = useState({
     subject: "",
@@ -104,12 +121,29 @@ export default function SupportPage() {
   const { data: tickets = [], isLoading } = useQuery({
     queryKey: ["support-tickets"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      // Get tickets
+      const { data: ticketsData, error: ticketsError } = await supabase
         .from("support_tickets")
         .select("*")
         .order("created_at", { ascending: false });
-      if (error) throw error;
-      return data;
+      if (ticketsError) throw ticketsError;
+
+      // Get profiles to map user_id to names
+      const userIds = [...new Set(ticketsData.map(t => t.user_id))];
+      const { data: profiles } = await supabase
+        .from("profiles")
+        .select("user_id, full_name")
+        .in("user_id", userIds);
+
+      const profileMap: Record<string, string> = {};
+      profiles?.forEach(p => {
+        profileMap[p.user_id] = p.full_name;
+      });
+
+      return ticketsData.map(t => ({
+        ...t,
+        reseller_name: profileMap[t.user_id] || null,
+      })) as TicketWithReseller[];
     },
   });
 
@@ -190,17 +224,35 @@ export default function SupportPage() {
     },
   });
 
+  const markAsReadMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase
+        .from("support_tickets")
+        .update({ admin_read_at: new Date().toISOString() })
+        .eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["support-tickets"] });
+    },
+  });
+
   const filteredTickets = tickets.filter((ticket) => {
     const matchesSearch =
       ticket.subject.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      ticket.ticket_number.toLowerCase().includes(searchQuery.toLowerCase());
+      ticket.ticket_number.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (ticket.reseller_name?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false);
     const matchesStatus = statusFilter === "all" || ticket.status === statusFilter;
     return matchesSearch && matchesStatus;
   });
 
-  const openTicketDetails = (ticket: any) => {
+  const openTicketDetails = (ticket: TicketWithReseller) => {
     setSelectedTicket(ticket);
     setSheetOpen(true);
+    // Mark as read when opening
+    if (isAdmin && !ticket.admin_read_at) {
+      markAsReadMutation.mutate(ticket.id);
+    }
   };
 
   const stats = {
@@ -208,6 +260,7 @@ export default function SupportPage() {
     open: tickets.filter((t) => t.status === "open").length,
     inProgress: tickets.filter((t) => t.status === "in_progress").length,
     resolved: tickets.filter((t) => t.status === "resolved").length,
+    unread: tickets.filter((t) => !t.admin_read_at).length,
   };
 
   return (
@@ -216,45 +269,56 @@ export default function SupportPage() {
       description="Create and manage support tickets"
     >
       <div className="space-y-6">
-        {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <Card>
+        {/* Stats Cards - Improved with colors */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <Card className="border-l-4 border-l-primary">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Total Tickets</CardTitle>
-              <Ticket className="h-4 w-4 text-primary" />
+              <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
+                <Ticket className="h-4 w-4 text-primary" />
+              </div>
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">{stats.total}</div>
+              {stats.unread > 0 && isAdmin && (
+                <p className="text-xs text-destructive mt-1">{stats.unread} unread</p>
+              )}
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="border-l-4 border-l-info">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Open</CardTitle>
-              <AlertCircle className="h-4 w-4 text-blue-500" />
+              <div className="w-8 h-8 rounded-full bg-info/10 flex items-center justify-center">
+                <AlertCircle className="h-4 w-4 text-info" />
+              </div>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{stats.open}</div>
+              <div className="text-2xl font-bold text-info">{stats.open}</div>
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="border-l-4 border-l-warning">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">In Progress</CardTitle>
-              <Clock className="h-4 w-4 text-yellow-500" />
+              <div className="w-8 h-8 rounded-full bg-warning/10 flex items-center justify-center">
+                <Clock className="h-4 w-4 text-warning" />
+              </div>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{stats.inProgress}</div>
+              <div className="text-2xl font-bold text-warning">{stats.inProgress}</div>
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="border-l-4 border-l-success">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Resolved</CardTitle>
-              <CheckCircle2 className="h-4 w-4 text-green-500" />
+              <div className="w-8 h-8 rounded-full bg-success/10 flex items-center justify-center">
+                <CheckCircle2 className="h-4 w-4 text-success" />
+              </div>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{stats.resolved}</div>
+              <div className="text-2xl font-bold text-success">{stats.resolved}</div>
             </CardContent>
           </Card>
         </div>
@@ -375,6 +439,7 @@ export default function SupportPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Ticket #</TableHead>
+                  {isAdmin && <TableHead>Reseller</TableHead>}
                   <TableHead>Subject</TableHead>
                   <TableHead>Category</TableHead>
                   <TableHead>Priority</TableHead>
@@ -386,66 +451,96 @@ export default function SupportPage() {
               <TableBody>
                 {isLoading ? (
                   <TableRow>
-                    <TableCell colSpan={7} className="text-center py-8">
+                    <TableCell colSpan={isAdmin ? 8 : 7} className="text-center py-8">
                       Loading tickets...
                     </TableCell>
                   </TableRow>
                 ) : filteredTickets.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={7} className="text-center py-8">
+                    <TableCell colSpan={isAdmin ? 8 : 7} className="text-center py-8">
                       No tickets found
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredTickets.map((ticket) => (
-                    <TableRow key={ticket.id}>
-                      <TableCell className="font-mono text-sm">
-                        {ticket.ticket_number}
-                      </TableCell>
-                      <TableCell className="font-medium max-w-[200px] truncate">
-                        {ticket.subject}
-                      </TableCell>
-                      <TableCell className="capitalize">
-                        {categories.find((c) => c.value === ticket.category)?.label || ticket.category}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className={priorityStyles[ticket.priority]}>
-                          {ticket.priority}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className={statusStyles[ticket.status]}>
-                          {ticket.status.replace("_", " ")}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        {format(new Date(ticket.created_at), "dd MMM yyyy")}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon">
-                              <MoreHorizontal className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => openTicketDetails(ticket)}>
-                              <MessageSquare className="h-4 w-4 mr-2" />
-                              View Details
-                            </DropdownMenuItem>
-                            {isAdmin && ticket.status !== "resolved" && (
-                              <DropdownMenuItem
-                                onClick={() => updateStatusMutation.mutate({ id: ticket.id, status: "resolved" })}
-                              >
-                                <CheckCircle2 className="h-4 w-4 mr-2 text-green-500" />
-                                Mark Resolved
-                              </DropdownMenuItem>
+                  filteredTickets.map((ticket) => {
+                    const isUnread = isAdmin && !ticket.admin_read_at;
+                    const isNew = ticket.status === "open" && isUnread;
+                    
+                    return (
+                      <TableRow 
+                        key={ticket.id}
+                        className={cn(
+                          "cursor-pointer transition-colors",
+                          isNew && "bg-destructive/5 border-l-4 border-l-destructive hover:bg-destructive/10",
+                          !isNew && "hover:bg-muted/50"
+                        )}
+                        onClick={() => openTicketDetails(ticket)}
+                      >
+                        <TableCell className="font-mono text-sm">
+                          <div className="flex items-center gap-2">
+                            {isUnread && (
+                              <span className="w-2 h-2 rounded-full bg-destructive animate-pulse" />
                             )}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    </TableRow>
-                  ))
+                            {ticket.ticket_number}
+                          </div>
+                        </TableCell>
+                        {isAdmin && (
+                          <TableCell>
+                            <div className="flex items-center gap-2">
+                              <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center">
+                                <User className="h-3 w-3 text-primary" />
+                              </div>
+                              <span className="font-bold text-foreground">
+                                {ticket.reseller_name || "Unknown"}
+                              </span>
+                            </div>
+                          </TableCell>
+                        )}
+                        <TableCell className="font-medium max-w-[200px] truncate">
+                          {ticket.subject}
+                        </TableCell>
+                        <TableCell className="capitalize">
+                          {categories.find((c) => c.value === ticket.category)?.label || ticket.category}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="outline" className={priorityStyles[ticket.priority]}>
+                            {ticket.priority}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="outline" className={statusStyles[ticket.status]}>
+                            {ticket.status.replace("_", " ")}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          {format(new Date(ticket.created_at), "dd MMM yyyy")}
+                        </TableCell>
+                        <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon">
+                                <MoreHorizontal className="h-4 w-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem onClick={() => openTicketDetails(ticket)}>
+                                <MessageSquare className="h-4 w-4 mr-2" />
+                                View Details
+                              </DropdownMenuItem>
+                              {isAdmin && ticket.status !== "resolved" && (
+                                <DropdownMenuItem
+                                  onClick={() => updateStatusMutation.mutate({ id: ticket.id, status: "resolved" })}
+                                >
+                                  <CheckCircle2 className="h-4 w-4 mr-2 text-success" />
+                                  Mark Resolved
+                                </DropdownMenuItem>
+                              )}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
                 )}
               </TableBody>
             </Table>
