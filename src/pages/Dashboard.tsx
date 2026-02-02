@@ -9,6 +9,7 @@ import { TopPerformers } from "@/components/dashboard/TopPerformers";
 import { QuickActions } from "@/components/dashboard/QuickActions";
 import { CommissionCalculator } from "@/components/dashboard/CommissionCalculator";
 import { ResellerLeaderboard } from "@/components/dashboard/ResellerLeaderboard";
+import { TopReferrersLeaderboard } from "@/components/dashboard/TopReferrersLeaderboard";
 import { DashboardCustomizer, useDashboardWidgets, DashboardWidget } from "@/components/dashboard/DashboardCustomizer";
 import { KPISkeleton } from "@/components/ui/data-skeleton";
 import { 
@@ -23,9 +24,10 @@ const DEFAULT_WIDGETS: DashboardWidget[] = [
   { id: "kpi-cards", title: "KPI Cards", description: "Revenue, Sales, Resellers, Commissions", visible: true, order: 0 },
   { id: "quick-actions", title: "Quick Actions", description: "Quick action buttons for common tasks", visible: true, order: 1 },
   { id: "calculator-leaderboard", title: "Calculator & Leaderboard", description: "Commission calculator and leaderboard (Resellers)", visible: true, order: 2 },
-  { id: "revenue-chart", title: "Revenue Chart", description: "Revenue trends with date filter", visible: true, order: 3 },
-  { id: "performers", title: "Top Performers / Leaderboard", description: "Top performers or reseller leaderboard", visible: true, order: 4 },
-  { id: "recent-activity", title: "Recent Activity", description: "Latest orders and transactions", visible: true, order: 5 },
+  { id: "top-referrers", title: "Top Referrers", description: "Monthly referral leaderboard with prizes", visible: true, order: 3 },
+  { id: "revenue-chart", title: "Revenue Chart", description: "Revenue trends with date filter", visible: true, order: 4 },
+  { id: "performers", title: "Top Performers / Leaderboard", description: "Top performers or reseller leaderboard", visible: true, order: 5 },
+  { id: "recent-activity", title: "Recent Activity", description: "Latest orders and transactions", visible: true, order: 6 },
 ];
 
 export default function Dashboard() {
@@ -181,6 +183,9 @@ export default function Dashboard() {
             <ResellerLeaderboard />
           </div>
         );
+
+      case "top-referrers":
+        return <TopReferrersLeaderboard key="top-referrers" />;
 
       case "revenue-chart":
         return (
