@@ -5,6 +5,7 @@ import { Bell, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { useAuth } from "@/lib/auth";
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -13,9 +14,11 @@ interface AppLayoutProps {
 }
 
 export function AppLayout({ children, title, description }: AppLayoutProps) {
+  const { isImpersonating } = useAuth();
+  
   return (
     <SidebarProvider>
-      <div className="min-h-screen flex w-full">
+      <div className={`min-h-screen flex w-full ${isImpersonating ? "pt-10" : ""}`}>
         <AppSidebar />
         <SidebarInset className="flex-1">
           {/* Header */}

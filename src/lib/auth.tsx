@@ -16,6 +16,12 @@ interface Profile {
   created_at: string;
 }
 
+interface ImpersonationData {
+  adminUserId: string;
+  adminSession: Session;
+  impersonatedUserName: string;
+}
+
 interface AuthContextType {
   user: User | null;
   session: Session | null;
@@ -29,9 +35,16 @@ interface AuthContextType {
   isReseller: boolean;
   isFinance: boolean;
   isSupport: boolean;
+  // Impersonation
+  isImpersonating: boolean;
+  impersonatedUserName: string | null;
+  impersonateUser: (targetUserId: string, targetUserName: string) => Promise<{ error: Error | null }>;
+  stopImpersonating: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+const IMPERSONATION_KEY = "admin_impersonation_data";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -39,6 +52,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [role, setRole] = useState<AppRole | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isImpersonating, setIsImpersonating] = useState(false);
+  const [impersonatedUserName, setImpersonatedUserName] = useState<string | null>(null);
 
   const fetchUserData = async (userId: string) => {
     try {
@@ -67,6 +82,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       console.error("Error fetching user data:", error);
     }
   };
+
+  // Check for impersonation state on mount
+  useEffect(() => {
+    const storedData = localStorage.getItem(IMPERSONATION_KEY);
+    if (storedData) {
+      try {
+        const data: ImpersonationData = JSON.parse(storedData);
+        setIsImpersonating(true);
+        setImpersonatedUserName(data.impersonatedUserName);
+      } catch (e) {
+        localStorage.removeItem(IMPERSONATION_KEY);
+      }
+    }
+  }, []);
 
   useEffect(() => {
     // Set up auth state listener FIRST
@@ -127,9 +156,86 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signOut = async () => {
+    // Clear impersonation data if exists
+    localStorage.removeItem(IMPERSONATION_KEY);
+    setIsImpersonating(false);
+    setImpersonatedUserName(null);
+    
     await supabase.auth.signOut();
     setProfile(null);
     setRole(null);
+  };
+
+  const impersonateUser = async (targetUserId: string, targetUserName: string) => {
+    try {
+      // Store current admin session before impersonation
+      const currentSession = session;
+      if (!currentSession) {
+        return { error: new Error("No current session") };
+      }
+
+      // Store admin session data for later restoration
+      const impersonationData: ImpersonationData = {
+        adminUserId: user!.id,
+        adminSession: currentSession,
+        impersonatedUserName: targetUserName,
+      };
+      localStorage.setItem(IMPERSONATION_KEY, JSON.stringify(impersonationData));
+
+      // Call edge function to get impersonation session
+      const { data, error } = await supabase.functions.invoke("impersonate-user", {
+        body: { targetUserId },
+      });
+
+      if (error) {
+        localStorage.removeItem(IMPERSONATION_KEY);
+        return { error };
+      }
+
+      if (!data.session) {
+        localStorage.removeItem(IMPERSONATION_KEY);
+        return { error: new Error("Failed to create impersonation session") };
+      }
+
+      // Set the new session
+      await supabase.auth.setSession({
+        access_token: data.session.access_token,
+        refresh_token: data.session.refresh_token,
+      });
+
+      setIsImpersonating(true);
+      setImpersonatedUserName(targetUserName);
+
+      return { error: null };
+    } catch (error) {
+      localStorage.removeItem(IMPERSONATION_KEY);
+      return { error: error as Error };
+    }
+  };
+
+  const stopImpersonating = async () => {
+    const storedData = localStorage.getItem(IMPERSONATION_KEY);
+    if (!storedData) {
+      return;
+    }
+
+    try {
+      const data: ImpersonationData = JSON.parse(storedData);
+      
+      // Restore admin session
+      await supabase.auth.setSession({
+        access_token: data.adminSession.access_token,
+        refresh_token: data.adminSession.refresh_token,
+      });
+
+      localStorage.removeItem(IMPERSONATION_KEY);
+      setIsImpersonating(false);
+      setImpersonatedUserName(null);
+    } catch (error) {
+      console.error("Error restoring admin session:", error);
+      // If restoration fails, sign out completely
+      await signOut();
+    }
   };
 
   const value: AuthContextType = {
@@ -145,6 +251,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     isReseller: role === "reseller",
     isFinance: role === "finance",
     isSupport: role === "support",
+    isImpersonating,
+    impersonatedUserName,
+    impersonateUser,
+    stopImpersonating,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
