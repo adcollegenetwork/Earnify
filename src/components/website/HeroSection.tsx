@@ -1,4 +1,5 @@
-import { Link } from "react-router-dom";
+import { useEffect } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useBranding } from "@/hooks/useBranding";
 import { HeroContent, SuccessStory } from "@/hooks/useWebsiteContent";
@@ -21,6 +22,15 @@ const cardColors = [
 
 export function HeroSection({ content, stories = [] }: HeroSectionProps) {
   const { data: branding } = useBranding();
+  const [searchParams] = useSearchParams();
+  
+  // Store referral code from URL to sessionStorage
+  useEffect(() => {
+    const refCode = searchParams.get("ref");
+    if (refCode) {
+      sessionStorage.setItem("referralCode", refCode);
+    }
+  }, [searchParams]);
   
   // Take first 4 stories for hero cards
   const heroStories = stories.slice(0, 4);
