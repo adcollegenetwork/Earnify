@@ -48,6 +48,8 @@ import {
 import { format } from "date-fns";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { OrderCard } from "@/components/mobile/OrderCard";
+import { TableSkeleton, CardSkeleton } from "@/components/ui/data-skeleton";
+import { EmptyState } from "@/components/ui/empty-state";
 
 interface Order {
   id: string;
@@ -241,16 +243,20 @@ export default function MySalesPage() {
 
         {/* Mobile Cards / Desktop Table */}
         {isLoading ? (
-          <div className="flex items-center justify-center py-10">
-            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary"></div>
-          </div>
-        ) : filteredOrders?.length === 0 ? (
-          <div className="text-center py-10 text-muted-foreground">
-            <div className="flex flex-col items-center gap-2">
-              <ShoppingCart className="h-10 w-10 text-muted-foreground/50" />
-              <p>No sales yet</p>
-              <p className="text-sm">Start selling products to see your orders here</p>
+          isMobile ? (
+            <CardSkeleton count={4} />
+          ) : (
+            <div className="bg-card rounded-xl border border-border overflow-hidden">
+              <TableSkeleton rows={6} columns={7} />
             </div>
+          )
+        ) : filteredOrders?.length === 0 ? (
+          <div className="bg-card rounded-xl border border-border">
+            <EmptyState
+              type="orders"
+              title={searchQuery ? "No sales found" : "No sales yet"}
+              description={searchQuery ? "Try adjusting your search or filters" : "Start selling products to see your orders here."}
+            />
           </div>
         ) : isMobile ? (
           // Mobile: Card View

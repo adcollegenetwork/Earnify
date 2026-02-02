@@ -52,6 +52,8 @@ import { toast } from "sonner";
 import { useNotifications } from "@/hooks/useNotifications";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { PayoutCard } from "@/components/mobile/PayoutCard";
+import { TableSkeleton, CardSkeleton } from "@/components/ui/data-skeleton";
+import { EmptyState } from "@/components/ui/empty-state";
 
 const statusStyles: Record<string, string> = {
   pending: "bg-warning/10 text-warning border-warning/20",
@@ -296,13 +298,25 @@ export default function PayoutsList() {
 
         {/* Payouts - Mobile Cards / Desktop Table */}
         {isLoading ? (
-          <div className="flex items-center justify-center py-10">
-            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary"></div>
-          </div>
+          isMobile ? (
+            <CardSkeleton count={4} />
+          ) : (
+            <Card>
+              <CardContent className="p-0">
+                <TableSkeleton rows={6} columns={6} />
+              </CardContent>
+            </Card>
+          )
         ) : filteredPayouts.length === 0 ? (
-          <div className="text-center py-10 text-muted-foreground">
-            No payout requests found
-          </div>
+          <Card>
+            <CardContent className="p-0">
+              <EmptyState
+                type="wallet"
+                title={searchQuery ? "No payouts found" : "No payout requests yet"}
+                description={searchQuery ? "Try adjusting your search or filters" : "Payout requests will appear here when resellers request withdrawals."}
+              />
+            </CardContent>
+          </Card>
         ) : isMobile ? (
           // Mobile: Card View
           <div className="space-y-3">

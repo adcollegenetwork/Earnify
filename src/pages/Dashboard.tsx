@@ -6,7 +6,8 @@ import { KPICard } from "@/components/dashboard/KPICard";
 import { RevenueChart } from "@/components/dashboard/RevenueChart";
 import { RecentActivity } from "@/components/dashboard/RecentActivity";
 import { TopPerformers } from "@/components/dashboard/TopPerformers";
-import { Skeleton } from "@/components/ui/skeleton";
+import { QuickActions } from "@/components/dashboard/QuickActions";
+import { KPISkeleton, ChartSkeleton, ListSkeleton } from "@/components/ui/data-skeleton";
 import { 
   IndianRupee, 
   ShoppingCart, 
@@ -94,61 +95,49 @@ export default function Dashboard() {
     >
       <div className="space-y-6 animate-fade-in">
         {/* KPI Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {isLoading ? (
-            <>
-              {[1, 2, 3, 4].map((i) => (
-                <div key={i} className="kpi-card">
-                  <div className="flex items-start justify-between">
-                    <div className="space-y-2">
-                      <Skeleton className="h-4 w-24" />
-                      <Skeleton className="h-8 w-32" />
-                      <Skeleton className="h-4 w-20" />
-                    </div>
-                    <Skeleton className="h-11 w-11 rounded-xl" />
-                  </div>
-                </div>
-              ))}
-            </>
-          ) : (
-            <>
+        {isLoading ? (
+          <KPISkeleton count={4} />
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <KPICard
+              title="Total Revenue"
+              value={formatCurrency(stats?.totalRevenue || 0)}
+              icon={<IndianRupee className="h-5 w-5 text-primary" />}
+              iconBg="bg-primary/10"
+            />
+            <KPICard
+              title="Total Sales"
+              value={(stats?.totalSales || 0).toLocaleString("en-IN")}
+              icon={<ShoppingCart className="h-5 w-5 text-success" />}
+              iconBg="bg-success/10"
+            />
+            {isAdmin && (
               <KPICard
-                title="Total Revenue"
-                value={formatCurrency(stats?.totalRevenue || 0)}
-                icon={<IndianRupee className="h-5 w-5 text-primary" />}
-                iconBg="bg-primary/10"
+                title="Active Resellers"
+                value={(stats?.activeResellers || 0).toLocaleString("en-IN")}
+                icon={<Users className="h-5 w-5 text-info" />}
+                iconBg="bg-info/10"
               />
+            )}
+            {isReseller && (
               <KPICard
-                title="Total Sales"
-                value={(stats?.totalSales || 0).toLocaleString("en-IN")}
-                icon={<ShoppingCart className="h-5 w-5 text-success" />}
-                iconBg="bg-success/10"
+                title="My Wallet"
+                value={formatCurrency(stats?.walletBalance || 0)}
+                icon={<Wallet className="h-5 w-5 text-info" />}
+                iconBg="bg-info/10"
               />
-              {isAdmin && (
-                <KPICard
-                  title="Active Resellers"
-                  value={(stats?.activeResellers || 0).toLocaleString("en-IN")}
-                  icon={<Users className="h-5 w-5 text-info" />}
-                  iconBg="bg-info/10"
-                />
-              )}
-              {isReseller && (
-                <KPICard
-                  title="My Wallet"
-                  value={formatCurrency(stats?.walletBalance || 0)}
-                  icon={<Wallet className="h-5 w-5 text-info" />}
-                  iconBg="bg-info/10"
-                />
-              )}
-              <KPICard
-                title={isReseller ? "My Earnings" : "Commission Paid"}
-                value={formatCurrency(isReseller ? (stats?.myCommission || 0) : (stats?.totalCommissions || 0))}
-                icon={<CreditCard className="h-5 w-5 text-warning" />}
-                iconBg="bg-warning/10"
-              />
-            </>
-          )}
-        </div>
+            )}
+            <KPICard
+              title={isReseller ? "My Earnings" : "Commission Paid"}
+              value={formatCurrency(isReseller ? (stats?.myCommission || 0) : (stats?.totalCommissions || 0))}
+              icon={<CreditCard className="h-5 w-5 text-warning" />}
+              iconBg="bg-warning/10"
+            />
+          </div>
+        )}
+
+        {/* Quick Actions */}
+        <QuickActions />
 
         {/* Charts and Activity */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
