@@ -98,7 +98,7 @@ const AbstractBackground = () => (
 );
 
 // Badge types for navigation items
-type BadgeType = "orders" | "resellers" | "kyc" | "payouts";
+type BadgeType = "orders" | "resellers" | "kyc" | "payouts" | "support" | "notifications";
 
 interface NavSubItem {
   title: string;
@@ -152,9 +152,9 @@ const adminNav: NavItem[] = [
       { title: "Sales Geography", url: "/analytics/geography", icon: MapPin },
     ]
   },
-  { title: "Notifications", url: "/notifications", icon: Bell },
-  { title: "Support", url: "/support", icon: HelpCircle },
-  { 
+  { title: "Notifications", url: "/notifications", icon: Bell, badge: "notifications" as BadgeType },
+  { title: "Support", url: "/support", icon: HelpCircle, badge: "support" as BadgeType },
+  {
     title: "Settings", 
     icon: Settings,
     items: [

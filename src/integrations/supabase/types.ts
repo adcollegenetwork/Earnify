@@ -549,8 +549,11 @@ export type Database = {
           name: string
           notification_type: string | null
           popup_duration: number | null
+          secondary_image_url: string | null
           show_effects: boolean | null
           subject: string | null
+          target_pincodes: string[] | null
+          target_states: string[] | null
           updated_at: string
           variables: Json | null
         }
@@ -566,8 +569,11 @@ export type Database = {
           name: string
           notification_type?: string | null
           popup_duration?: number | null
+          secondary_image_url?: string | null
           show_effects?: boolean | null
           subject?: string | null
+          target_pincodes?: string[] | null
+          target_states?: string[] | null
           updated_at?: string
           variables?: Json | null
         }
@@ -583,8 +589,11 @@ export type Database = {
           name?: string
           notification_type?: string | null
           popup_duration?: number | null
+          secondary_image_url?: string | null
           show_effects?: boolean | null
           subject?: string | null
+          target_pincodes?: string[] | null
+          target_states?: string[] | null
           updated_at?: string
           variables?: Json | null
         }
