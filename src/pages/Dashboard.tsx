@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { KPICard } from "@/components/dashboard/KPICard";
-import { RevenueChart } from "@/components/dashboard/RevenueChart";
+import { RevenueChartWithFilter } from "@/components/dashboard/RevenueChartWithFilter";
 import { RecentActivity } from "@/components/dashboard/RecentActivity";
 import { TopPerformers } from "@/components/dashboard/TopPerformers";
 import { QuickActions } from "@/components/dashboard/QuickActions";
@@ -152,7 +152,7 @@ export default function Dashboard() {
         {/* Charts and Activity */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2">
-            <RevenueChart />
+            <RevenueChartWithFilter />
           </div>
           <div className="lg:col-span-1">
             {isAdmin ? <ResellerLeaderboard /> : <TopPerformers />}

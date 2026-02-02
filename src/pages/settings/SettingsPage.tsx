@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { cn } from "@/lib/utils";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -39,6 +40,22 @@ interface SettingValue {
   category: string;
 }
 
+// Email Digest Frequency Options
+const DIGEST_FREQUENCIES = [
+  { value: "realtime", label: "Real-time", description: "Instant notifications" },
+  { value: "daily", label: "Daily Digest", description: "Once per day at 9 AM" },
+  { value: "weekly", label: "Weekly Digest", description: "Every Monday at 9 AM" },
+  { value: "monthly", label: "Monthly Digest", description: "First day of month" },
+];
+
+// Quiet Hours Options
+const QUIET_HOURS = [
+  { value: "none", label: "No quiet hours" },
+  { value: "night", label: "10 PM - 8 AM" },
+  { value: "work", label: "6 PM - 9 AM (Non-work hours)" },
+  { value: "custom", label: "Custom" },
+];
+
 // Notifications Tab Component
 function NotificationsTab({ 
   settings, 
@@ -48,120 +65,276 @@ function NotificationsTab({
   handleChange: (key: string, value: string) => void;
 }) {
   const getBoolean = (key: string) => settings[key] === "true";
+  const [digestFrequency, setDigestFrequency] = useState(() => 
+    localStorage.getItem("email_digest_frequency") || "realtime"
+  );
+  const [quietHours, setQuietHours] = useState(() => 
+    localStorage.getItem("quiet_hours") || "none"
+  );
+  const [pushEnabled, setPushEnabled] = useState(() => 
+    localStorage.getItem("push_notifications") === "true"
+  );
+  const [smsEnabled, setSmsEnabled] = useState(() => 
+    localStorage.getItem("sms_notifications") === "true"
+  );
+
+  const handleDigestChange = (value: string) => {
+    setDigestFrequency(value);
+    localStorage.setItem("email_digest_frequency", value);
+    toast.success(`Email digest set to ${DIGEST_FREQUENCIES.find(f => f.value === value)?.label}`);
+  };
+
+  const handleQuietHoursChange = (value: string) => {
+    setQuietHours(value);
+    localStorage.setItem("quiet_hours", value);
+    toast.success(`Quiet hours updated`);
+  };
+
+  const handlePushToggle = (checked: boolean) => {
+    setPushEnabled(checked);
+    localStorage.setItem("push_notifications", String(checked));
+    if (checked) {
+      toast.info("Push notifications will be available soon");
+    }
+  };
+
+  const handleSmsToggle = (checked: boolean) => {
+    setSmsEnabled(checked);
+    localStorage.setItem("sms_notifications", String(checked));
+    if (checked) {
+      toast.info("SMS notifications will be available soon");
+    }
+  };
 
   return (
-    <TabsContent value="notifications" className="animate-fade-in">
+    <TabsContent value="notifications" className="space-y-6 animate-fade-in">
+      {/* Email Digest Frequency Card */}
+      <Card className="card-hover">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Clock className="h-5 w-5 text-primary" />
+            Email Digest Frequency
+          </CardTitle>
+          <CardDescription>
+            Choose how often you want to receive email notifications
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            {DIGEST_FREQUENCIES.map((freq) => (
+              <button
+                key={freq.value}
+                onClick={() => handleDigestChange(freq.value)}
+                className={cn(
+                  "flex flex-col items-center justify-center p-4 rounded-lg border-2 transition-all hover:scale-[1.02]",
+                  digestFrequency === freq.value
+                    ? "border-primary bg-primary/5 text-primary"
+                    : "border-border hover:border-primary/50"
+                )}
+              >
+                <span className="font-medium text-sm">{freq.label}</span>
+                <span className="text-xs text-muted-foreground mt-1">{freq.description}</span>
+              </button>
+            ))}
+          </div>
+
+          <Separator className="my-4" />
+
+          {/* Quiet Hours */}
+          <div className="space-y-3">
+            <Label className="text-base">Quiet Hours (Do Not Disturb)</Label>
+            <p className="text-sm text-muted-foreground">
+              Pause notifications during specific hours
+            </p>
+            <Select value={quietHours} onValueChange={handleQuietHoursChange}>
+              <SelectTrigger className="w-full max-w-xs">
+                <SelectValue placeholder="Select quiet hours" />
+              </SelectTrigger>
+              <SelectContent>
+                {QUIET_HOURS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Notification Channels Card */}
       <Card className="card-hover">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Bell className="h-5 w-5 text-primary" />
-            Email Notifications
+            Notification Channels
+          </CardTitle>
+          <CardDescription>
+            Choose how you want to receive notifications
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors">
+            <div className="space-y-0.5">
+              <Label className="text-base flex items-center gap-2">
+                <Mail className="h-4 w-4" />
+                Email Notifications
+              </Label>
+              <p className="text-sm text-muted-foreground">
+                Receive notifications via email
+              </p>
+            </div>
+            <Switch defaultChecked disabled />
+          </div>
+
+          <Separator />
+
+          <div className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors">
+            <div className="space-y-0.5">
+              <Label className="text-base flex items-center gap-2">
+                Push Notifications
+                <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full">Coming Soon</span>
+              </Label>
+              <p className="text-sm text-muted-foreground">
+                Receive browser push notifications
+              </p>
+            </div>
+            <Switch
+              checked={pushEnabled}
+              onCheckedChange={handlePushToggle}
+            />
+          </div>
+
+          <Separator />
+
+          <div className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors">
+            <div className="space-y-0.5">
+              <Label className="text-base flex items-center gap-2">
+                SMS Notifications
+                <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full">Coming Soon</span>
+              </Label>
+              <p className="text-sm text-muted-foreground">
+                Receive important alerts via SMS
+              </p>
+            </div>
+            <Switch
+              checked={smsEnabled}
+              onCheckedChange={handleSmsToggle}
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Email Notification Types Card */}
+      <Card className="card-hover">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Mail className="h-5 w-5 text-primary" />
+            Email Notification Types
           </CardTitle>
           <CardDescription>
             Configure which email notifications you want to receive
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-6">
-          <div className="space-y-4">
-            <div className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors">
-              <div className="space-y-0.5">
-                <Label className="text-base">Order Confirmations</Label>
-                <p className="text-sm text-muted-foreground">
-                  Receive email when a new order is placed
-                </p>
-              </div>
-              <Switch
-                checked={getBoolean("notify_order_confirmation")}
-                onCheckedChange={(checked) => 
-                  handleChange("notify_order_confirmation", String(checked))
-                }
-              />
+        <CardContent className="space-y-4">
+          <div className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors">
+            <div className="space-y-0.5">
+              <Label className="text-base">Order Confirmations</Label>
+              <p className="text-sm text-muted-foreground">
+                Receive email when a new order is placed
+              </p>
             </div>
-            
-            <Separator />
-            
-            <div className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors">
-              <div className="space-y-0.5">
-                <Label className="text-base">Commission Approvals</Label>
-                <p className="text-sm text-muted-foreground">
-                  Receive email when your commission is approved
-                </p>
-              </div>
-              <Switch
-                checked={getBoolean("notify_commission_approved")}
-                onCheckedChange={(checked) => 
-                  handleChange("notify_commission_approved", String(checked))
-                }
-              />
+            <Switch
+              checked={getBoolean("notify_order_confirmation")}
+              onCheckedChange={(checked) => 
+                handleChange("notify_order_confirmation", String(checked))
+              }
+            />
+          </div>
+          
+          <Separator />
+          
+          <div className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors">
+            <div className="space-y-0.5">
+              <Label className="text-base">Commission Approvals</Label>
+              <p className="text-sm text-muted-foreground">
+                Receive email when your commission is approved
+              </p>
             </div>
-            
-            <Separator />
-            
-            <div className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors">
-              <div className="space-y-0.5">
-                <Label className="text-base">Payout Updates</Label>
-                <p className="text-sm text-muted-foreground">
-                  Receive email when payout status changes
-                </p>
-              </div>
-              <Switch
-                checked={getBoolean("notify_payout_updates")}
-                onCheckedChange={(checked) => 
-                  handleChange("notify_payout_updates", String(checked))
-                }
-              />
+            <Switch
+              checked={getBoolean("notify_commission_approved")}
+              onCheckedChange={(checked) => 
+                handleChange("notify_commission_approved", String(checked))
+              }
+            />
+          </div>
+          
+          <Separator />
+          
+          <div className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors">
+            <div className="space-y-0.5">
+              <Label className="text-base">Payout Updates</Label>
+              <p className="text-sm text-muted-foreground">
+                Receive email when payout status changes
+              </p>
             </div>
-            
-            <Separator />
-            
-            <div className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors">
-              <div className="space-y-0.5">
-                <Label className="text-base">KYC Status Updates</Label>
-                <p className="text-sm text-muted-foreground">
-                  Receive email when KYC verification status changes
-                </p>
-              </div>
-              <Switch
-                checked={getBoolean("notify_kyc_updates")}
-                onCheckedChange={(checked) => 
-                  handleChange("notify_kyc_updates", String(checked))
-                }
-              />
+            <Switch
+              checked={getBoolean("notify_payout_updates")}
+              onCheckedChange={(checked) => 
+                handleChange("notify_payout_updates", String(checked))
+              }
+            />
+          </div>
+          
+          <Separator />
+          
+          <div className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors">
+            <div className="space-y-0.5">
+              <Label className="text-base">KYC Status Updates</Label>
+              <p className="text-sm text-muted-foreground">
+                Receive email when KYC verification status changes
+              </p>
             </div>
-            
-            <Separator />
-            
-            <div className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors">
-              <div className="space-y-0.5">
-                <Label className="text-base">Weekly Summary</Label>
-                <p className="text-sm text-muted-foreground">
-                  Receive weekly performance summary email
-                </p>
-              </div>
-              <Switch
-                checked={getBoolean("notify_weekly_summary")}
-                onCheckedChange={(checked) => 
-                  handleChange("notify_weekly_summary", String(checked))
-                }
-              />
+            <Switch
+              checked={getBoolean("notify_kyc_updates")}
+              onCheckedChange={(checked) => 
+                handleChange("notify_kyc_updates", String(checked))
+              }
+            />
+          </div>
+          
+          <Separator />
+          
+          <div className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors">
+            <div className="space-y-0.5">
+              <Label className="text-base">Weekly Summary</Label>
+              <p className="text-sm text-muted-foreground">
+                Receive weekly performance summary email
+              </p>
             </div>
-            
-            <Separator />
-            
-            <div className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors">
-              <div className="space-y-0.5">
-                <Label className="text-base">Marketing & Announcements</Label>
-                <p className="text-sm text-muted-foreground">
-                  Receive emails about new products and promotions
-                </p>
-              </div>
-              <Switch
-                checked={getBoolean("notify_marketing")}
-                onCheckedChange={(checked) => 
-                  handleChange("notify_marketing", String(checked))
-                }
-              />
+            <Switch
+              checked={getBoolean("notify_weekly_summary")}
+              onCheckedChange={(checked) => 
+                handleChange("notify_weekly_summary", String(checked))
+              }
+            />
+          </div>
+          
+          <Separator />
+          
+          <div className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors">
+            <div className="space-y-0.5">
+              <Label className="text-base">Marketing & Announcements</Label>
+              <p className="text-sm text-muted-foreground">
+                Receive emails about new products and promotions
+              </p>
             </div>
+            <Switch
+              checked={getBoolean("notify_marketing")}
+              onCheckedChange={(checked) => 
+                handleChange("notify_marketing", String(checked))
+              }
+            />
           </div>
         </CardContent>
       </Card>
