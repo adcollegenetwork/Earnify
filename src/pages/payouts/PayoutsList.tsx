@@ -113,18 +113,6 @@ export default function PayoutsList() {
     enabled: !isReseller, // Only fetch for admin
   });
 
-  // If reseller, show the reseller-specific view
-  if (isReseller) {
-    return (
-      <AppLayout
-        title="My Payouts"
-        description="Request and track your payout requests"
-      >
-        <ResellerPayoutView />
-      </AppLayout>
-    );
-  }
-
   const approveMutation = useMutation({
     mutationFn: async ({ id, transactionRef }: { id: string; transactionRef: string }) => {
       const { error } = await supabase
@@ -190,6 +178,19 @@ export default function PayoutsList() {
       toast.error(error.message || "Failed to reject payout");
     },
   });
+
+  // If reseller, show the reseller-specific view
+  if (isReseller) {
+    return (
+      <AppLayout
+        title="My Payouts"
+        description="Request and track your payout requests"
+      >
+        <ResellerPayoutView />
+      </AppLayout>
+    );
+  }
+
 
   const filteredPayouts = payouts.filter((payout) => {
     const matchesSearch = 
