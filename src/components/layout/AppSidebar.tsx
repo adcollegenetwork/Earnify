@@ -18,11 +18,13 @@ import {
   FolderOpen,
   History,
   Tag,
+  MapPin,
 } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth";
 import { useAdminBadges } from "@/hooks/useAdminBadges";
+import { useBranding } from "@/hooks/useBranding";
 import { motion } from "framer-motion";
 import {
   Sidebar,
@@ -142,7 +144,14 @@ const adminNav: NavItem[] = [
       { title: "Transactions", url: "/transactions", icon: ArrowLeftRight },
     ]
   },
-  { title: "Reports", url: "/reports", icon: BarChart3 },
+  { 
+    title: "Analytics", 
+    icon: BarChart3,
+    items: [
+      { title: "Reports", url: "/reports", icon: BarChart3 },
+      { title: "Sales Geography", url: "/analytics/geography", icon: MapPin },
+    ]
+  },
   { title: "Notifications", url: "/notifications", icon: Bell },
   { title: "Support", url: "/support", icon: HelpCircle },
   { 
@@ -192,6 +201,7 @@ export function AppSidebar() {
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
   const { badges } = useAdminBadges();
+  const { data: branding } = useBranding();
 
   // Get navigation based on role
   const getNavItems = (): NavItem[] => {
@@ -242,13 +252,21 @@ export function AppSidebar() {
       
       <SidebarHeader className="border-b border-sidebar-border p-4 relative z-10">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-glow-sm">
-            <Building2 className="w-5 h-5 text-sidebar-primary-foreground" />
-          </div>
+          {branding?.logoUrl ? (
+            <img 
+              src={branding.logoUrl} 
+              alt={branding.businessName} 
+              className="w-9 h-9 rounded-lg object-cover"
+            />
+          ) : (
+            <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-glow-sm">
+              <Building2 className="w-5 h-5 text-sidebar-primary-foreground" />
+            </div>
+          )}
           {!collapsed && (
             <div className="flex flex-col">
-              <span className="font-semibold text-sidebar-foreground">Technosters</span>
-              <span className="text-xs text-sidebar-foreground/60">Partner Portal</span>
+              <span className="font-semibold text-sidebar-foreground">{branding?.businessName || "Technosters"}</span>
+              <span className="text-xs text-sidebar-foreground/60">{branding?.tagline || "Partner Portal"}</span>
             </div>
           )}
         </div>

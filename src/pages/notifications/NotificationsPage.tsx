@@ -57,11 +57,13 @@ import { toast } from "sonner";
 const channelIcons: Record<string, React.ReactNode> = {
   email: <Mail className="h-4 w-4" />,
   whatsapp: <MessageSquare className="h-4 w-4" />,
+  popup: <Bell className="h-4 w-4" />,
 };
 
 const channelStyles: Record<string, string> = {
   email: "bg-blue-500/10 text-blue-600 border-blue-500/20",
   whatsapp: "bg-green-500/10 text-green-600 border-green-500/20",
+  popup: "bg-purple-500/10 text-purple-600 border-purple-500/20",
 };
 
 const statusStyles: Record<string, string> = {
@@ -251,6 +253,7 @@ export default function NotificationsPage() {
                           <SelectContent>
                             <SelectItem value="email">Email</SelectItem>
                             <SelectItem value="whatsapp">WhatsApp</SelectItem>
+                            <SelectItem value="popup">Dashboard Popup</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
