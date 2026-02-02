@@ -1,268 +1,306 @@
 
-# Technosters Partner Portal - Comprehensive Improvement Plan
+# Implementation Plan: Product Enhancement and Commission Flow System
 
 ## Overview
-इस plan में Settings में नई features, पूरी application की कमियां, और UI/Design improvements का विस्तृत विवरण है।
+
+This plan covers five major feature implementations:
+1. **Commission Flow**: How resellers receive their commission when they sell a product
+2. **Rename "Courses" to "Products"**: Update all terminology throughout the application
+3. **Product Image Upload**: Add product image upload functionality
+4. **Product Tags System**: Create a tagging system with promotional badges (Sale, Hot, Discount)
+5. **New Order Popup Notifications**: Real-time popup and sidebar badge for new orders
 
 ---
 
-## Part 1: Settings में Add करने योग्य Features
+## Feature 1: Commission Flow - How Resellers Receive Commission
 
-### 1.1 Security Tab (नया Tab)
-**क्या Add करें:**
-- Password change functionality
-- Two-Factor Authentication (2FA) toggle
-- Active sessions list with "Log out all devices" option
-- Login history with IP address and device info
-- Security alerts toggle (unusual login notifications)
+### Current System Analysis
 
-### 1.2 Privacy Tab (नया Tab)
-**क्या Add करें:**
-- Data download option (export personal data)
-- Account deletion request
-- Marketing consent management
-- Third-party data sharing preferences
+The system already has a commission flow implemented:
+- When an order is confirmed, a trigger `calculate_order_commission()` creates a commission record with `status: pending`
+- When the admin approves the commission (changes status to `approved`), the trigger `credit_wallet_on_commission_approved()` automatically:
+  - Credits the `wallet_balance` in `reseller_details`
+  - Updates `total_earnings`
+  - Creates a `wallet_transactions` record
 
-### 1.3 Notifications Tab में Additions
-**क्या Add करें:**
-- Email digest frequency selector (Daily/Weekly/Monthly)
-- Push notification toggle (for future PWA support)
-- SMS notification toggle
-- Quiet hours setting (Do Not Disturb time range)
+### Recommended Commission Flow
 
-### 1.4 Appearance Tab में Additions
-**क्या Add करें:**
-- Animation toggle (Reduce motion for accessibility)
-- Color blind mode options
-- Custom accent color picker (beyond just red)
-- Date format preference (DD/MM/YYYY vs MM/DD/YYYY)
-- Currency format preference
-- Timezone selection
-
-### 1.5 Account Tab (नया Tab)
-**क्या Add करें:**
-- Email change with verification
-- Connected accounts/integrations
-- API key management (for resellers who want API access)
-- Referral program settings
-
----
-
-## Part 2: Application में Missing/Incomplete Features
-
-### 2.1 Authentication Gaps
-| Issue | Description | Priority |
-|-------|-------------|----------|
-| Forgot Password | No password reset functionality | High |
-| Email Verification | No email verification flow visible | High |
-| Social Login | No Google/Facebook login options | Medium |
-| Remember Me | No "Remember me" checkbox on login | Low |
-
-### 2.2 Profile Page Gaps
-| Issue | Description |
-|-------|-------------|
-| Avatar Upload | Cannot change profile picture |
-| Address Management | No address fields for shipping/billing |
-| Two-step profile update | No confirmation before saving |
-
-### 2.3 Dashboard Improvements Needed
-| Issue | Description |
-|-------|-------------|
-| Date Range Picker | No ability to filter charts by date range |
-| Real-time Updates | Charts don't update in real-time |
-| Customizable Widgets | Users cannot rearrange dashboard cards |
-| Goals/Targets | No target setting or progress tracking |
-
-### 2.4 Data Tables Improvements
-| Issue | Description |
-|-------|-------------|
-| Pagination | No pagination - all data loaded at once |
-| Column Sorting | Limited sorting options |
-| Column Visibility | Cannot hide/show columns |
-| Saved Filters | Cannot save frequently used filters |
-
-### 2.5 Missing Functional Features
-| Feature | Description |
-|---------|-------------|
-| Bulk Order Import | Cannot import orders via CSV |
-| Invoice Generation | No PDF invoice download |
-| Referral Link Sharing | No social sharing for referral codes |
-| Performance Goals | No target/goal setting for resellers |
-| Notifications Center | No in-app notification history page |
-| Activity Timeline | No complete activity log view |
-
----
-
-## Part 3: UI/Design Improvements
-
-### 3.1 Global Design Enhancements
-
-**Current Issues:**
-- Cards सभी जगह समान दिखते हैं - variety नहीं है
-- Hover states subtle हैं
-- Mobile पर spacing issues
-- Icons सभी जगह same style नहीं
-
-**Proposed Solutions:**
-
-#### A. Card Design Enhancement
 ```text
-Current: Plain cards with simple borders
-Proposed: 
-- Gradient borders on hover
-- Subtle shadows with primary color tint
-- Micro-interactions on hover
-- Icon backgrounds with gradient fills
++------------------+     +------------------+     +------------------+
+|  Reseller Sells  | --> | Order Created    | --> | Order Confirmed  |
+|  a Product       |     | (status: pending)|     | by Admin         |
++------------------+     +------------------+     +------------------+
+                                                          |
+                                                          v
++------------------+     +------------------+     +------------------+
+|  Commission      | <-- | Commission       | <-- | Commission       |
+|  Credited to     |     | Auto-Approved    |     | Record Created   |
+|  Wallet          |     | (on order confirm)|    | (status: pending)|
++------------------+     +------------------+     +------------------+
+                                |
+                                v
++------------------+     +------------------+
+|  Reseller        | --> | Payout Processed |
+|  Requests Payout |     | by Finance Team  |
++------------------+     +------------------+
 ```
 
-#### B. Button Improvements
-```text
-Current: Standard buttons
-Proposed:
-- Add ripple effect on click
-- Loading states with skeleton animation
-- Icon animations on hover
-- Ghost buttons with underline animation
+### Implementation Changes Required
+
+**Option A (Recommended): Auto-Approve Commission When Order is Confirmed**
+- Modify the commission creation logic so that when `order_status = 'confirmed'`, the commission is automatically set to `status: 'approved'`
+- This triggers the wallet credit immediately
+- No manual commission approval needed
+
+**Option B: Separate Commission Approval Step**
+- Keep commission as `pending` after order confirmation
+- Admin/Finance manually approves each commission
+- More control but adds extra workflow step
+
+### UI Enhancements for Commission Visibility
+
+**Reseller Dashboard:**
+- "Pending Earnings" card: Shows commissions awaiting approval
+- "Approved Earnings" card: Shows approved/available balance
+- "Total Earnings" card: Lifetime earnings
+
+**Reseller Wallet Page:**
+- Transaction history with clear status indicators
+- "Request Payout" button (only when wallet_balance > 0)
+- Payout request history with status tracking
+
+---
+
+## Feature 2: Rename "Courses" to "Products"
+
+### Files to Modify
+
+| Location | Change |
+|----------|--------|
+| `src/pages/courses/CoursesList.tsx` | Rename to `ProductsList.tsx`, update all labels |
+| `src/pages/products/ProductsPage.tsx` | Already named Products, update internal references |
+| `src/components/layout/AppSidebar.tsx` | Update menu labels from "Courses" to "Products" |
+| `src/App.tsx` | Update route paths if needed |
+| All dialogs and forms | Update button/title text |
+| Database tables | Keep as `courses` (internal), only update display text |
+
+### No Database Changes Required
+- The table will remain `courses` internally
+- Only UI labels change to "Products"
+
+---
+
+## Feature 3: Product Image Upload
+
+### Database Changes
+
+Add new column to `courses` table:
+```sql
+ALTER TABLE courses ADD COLUMN IF NOT EXISTS image_url TEXT;
 ```
 
-#### C. Typography Hierarchy
+### Storage Bucket
+
+Create new storage bucket:
+- Name: `product-images`
+- Public access: Yes (for displaying images)
+
+### UI Changes
+
+**Add Product Form:**
+1. Add image upload field with preview
+2. Support drag-and-drop or click to upload
+3. Show thumbnail preview after upload
+4. Store URL in `image_url` column
+
+**Product Cards (Reseller View):**
+- Replace the icon placeholder with actual product image
+- Fallback to icon if no image
+
+### Implementation Approach
+
 ```text
-Current: Basic text hierarchy
-Proposed:
-- More distinct heading weights
-- Better letter-spacing for headings
-- Improved line-height for readability
-- Accent color for important numbers
++----------------+     +----------------+     +----------------+
+| User selects   | --> | Upload to      | --> | Store URL in   |
+| image file     |     | product-images |     | courses.image  |
++----------------+     | bucket         |     | _url column    |
+                       +----------------+     +----------------+
 ```
 
-### 3.2 Specific Page Improvements
+---
 
-#### Auth Page
-- Add social login buttons layout
-- Add password strength indicator
-- Add animated background (subtle gradient movement)
-- Add testimonials carousel
+## Feature 4: Product Tags System
 
-#### Dashboard
-- Add greeting based on time of day
-- KPI cards को animated counters से improve करें
-- Add "trending" indicators with sparklines
-- Add weather widget (optional, location-based)
+### Database Changes
 
-#### Tables/Lists
-- Add row hover highlighting with slide effect
-- Add alternating row colors option
-- Add inline editing capability
-- Add quick view popover on row hover
+**Create new table: `product_tags`**
+```sql
+CREATE TABLE product_tags (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name TEXT NOT NULL,                    -- e.g., "Sale", "Hot", "New"
+  badge_color TEXT NOT NULL,             -- e.g., "#FF0000", "#FFA500"
+  badge_text_color TEXT DEFAULT '#FFFFFF',
+  discount_percentage NUMERIC,           -- Optional: e.g., 50 for 50% off
+  is_active BOOLEAN DEFAULT true,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+```
 
-#### Forms
-- Add floating labels (modern form style)
-- Add input focus animations
-- Add inline validation with icons
-- Add auto-save indicator
+**Create junction table: `course_tags`**
+```sql
+CREATE TABLE course_tags (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  course_id UUID REFERENCES courses(id) ON DELETE CASCADE,
+  tag_id UUID REFERENCES product_tags(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  UNIQUE(course_id, tag_id)
+);
+```
 
-### 3.3 Animation & Micro-interactions
+### UI Components
 
-**Add These Animations:**
-| Element | Animation |
-|---------|-----------|
-| Page Load | Staggered fade-in for cards |
-| Cards | Scale up on hover (1.02x) |
-| Buttons | Press effect (scale down 0.98x) |
-| Sidebar | Smooth collapse/expand |
-| Modals | Spring animation on open |
-| Toasts | Slide in with bounce |
-| Loading | Skeleton shimmer effect |
-| Numbers | Count up animation |
+**Tag Management Page (Admin):**
+- List all tags with color preview
+- Create new tag: Name, Color, Optional Discount %
+- Edit/Delete existing tags
+- Pre-defined tags: "Sale", "Hot", "Best Seller", "New", "Limited Time"
 
-### 3.4 Color Improvements
+**Product Form:**
+- Multi-select dropdown to assign tags to product
+- Tag badges preview
 
-**Current Palette Issues:**
-- Primary red is used everywhere (monotonous)
-- Success/Warning/Info colors underutilized
+**Product Display (Reseller Products Page):**
+- Show tag badges on product cards
+- Corner ribbon style for promotional tags
 
-**Proposed Enhancements:**
-- Add gradient options for primary color
-- Use accent colors more strategically
-- Add color-coded status indicators
-- Implement color themes (not just dark/light)
+### Visual Design
 
-### 3.5 Mobile-Specific Improvements
-
-| Area | Current | Proposed |
-|------|---------|----------|
-| Bottom Nav | Basic icons | Icons with labels, active indicator animation |
-| Cards | Standard | Swipe actions (archive, quick actions) |
-| Tables | Card view | Pull to refresh, infinite scroll |
-| Forms | Standard | Mobile-optimized inputs, larger touch targets |
-| Search | Dialog | Full-screen search overlay |
+```text
++----------------------------------+
+|  [HOT]  [50% OFF]               |
+|  +-----------------------------+ |
+|  |                             | |
+|  |      Product Image          | |
+|  |                             | |
+|  +-----------------------------+ |
+|  Product Name                    |
+|  ₹1,999  ₹3,999 (strikethrough)  |
+|  [Sell This Product]            |
++----------------------------------+
+```
 
 ---
 
-## Part 4: Technical Improvements
+## Feature 5: New Order Popup Notifications
 
-### 4.1 Performance
-- Implement virtual scrolling for large lists
-- Add React.lazy for route-based code splitting
-- Implement proper caching strategies
+### Implementation Approach
 
-### 4.2 Accessibility
-- Add proper ARIA labels throughout
-- Implement keyboard navigation
-- Add focus visible indicators
-- Add skip to main content link
+**1. Real-time Subscription (Supabase Realtime)**
+```typescript
+// Subscribe to new orders
+supabase
+  .channel('new-orders')
+  .on('postgres_changes', {
+    event: 'INSERT',
+    schema: 'public',
+    table: 'orders'
+  }, handleNewOrder)
+  .subscribe()
+```
 
-### 4.3 Error Handling
-- Add error boundaries for graceful failure
-- Improve error messages with actionable hints
-- Add retry mechanisms for failed requests
+**2. Popup Toast Notification**
+- Use Sonner toast with custom styling
+- Auto-dismiss after 5-7 seconds
+- Click to navigate to Orders page
+- Sound notification (optional)
+
+**3. Sidebar Badge Counter**
+- Show unread order count on Orders menu item
+- Red badge with count (similar to notification bell)
+- Clear count when admin views the order
+
+### Database Changes
+
+Already have `admin_read_at` column in orders table. Use this to track:
+- `NULL` = unread/new order
+- `TIMESTAMP` = admin has viewed
+
+### UI Components
+
+**New Order Popup:**
+```text
++----------------------------------------+
+|  🛒 New Order Received!                |
+|  Order #TN20260202-12345               |
+|  Customer: John Doe                    |
+|  Amount: ₹9,999                        |
+|  [View Order]                          |
++----------------------------------------+
+```
+
+**Sidebar Badge:**
+```text
+Orders [3] <-- Red badge showing 3 unread orders
+```
+
+### Realtime Configuration
+
+Enable realtime on orders table:
+```sql
+ALTER PUBLICATION supabase_realtime ADD TABLE public.orders;
+```
 
 ---
 
-## Implementation Priority
+## Technical Implementation Details
 
-### Phase 1 (High Priority - 1-2 weeks)
-1. Forgot Password functionality
-2. Pagination for data tables
-3. Profile picture upload
-4. Security tab in Settings
-5. Card hover effects and animations
+### Files to Create
 
-### Phase 2 (Medium Priority - 2-3 weeks)
-1. Password change in Settings
-2. Email digest frequency
-3. Date range picker for charts
-4. Invoice PDF generation
-5. Improved mobile bottom nav
+| File | Purpose |
+|------|---------|
+| `src/components/products/ProductImageUpload.tsx` | Image upload component |
+| `src/components/products/ProductTagBadge.tsx` | Tag badge display component |
+| `src/pages/settings/TagsManagementPage.tsx` | Admin tag management |
+| `src/hooks/useRealtimeOrders.ts` | Real-time order subscription |
+| `src/components/notifications/NewOrderToast.tsx` | Custom order popup |
 
-### Phase 3 (Enhancement - 3-4 weeks)
-1. Two-Factor Authentication
-2. Social login options
-3. Dashboard widget customization
-4. Advanced table features
-5. Complete animation system
+### Files to Modify
+
+| File | Changes |
+|------|---------|
+| `src/pages/courses/CoursesList.tsx` | Rename labels, add image upload, add tag selection |
+| `src/pages/products/ProductsPage.tsx` | Show product images and tags |
+| `src/components/layout/AppSidebar.tsx` | Add unread order badge, rename labels |
+| `src/App.tsx` | Add routes for tag management |
+
+### Database Migrations Required
+
+1. Add `image_url` column to `courses`
+2. Create `product_tags` table
+3. Create `course_tags` junction table
+4. Create `product-images` storage bucket
+5. Enable realtime on `orders` table
 
 ---
 
-## Summary
+## Summary of Changes
 
-**Settings में Add करें:**
-- Security Tab (password, 2FA, sessions)
-- Privacy Tab (data control)
-- Enhanced Notifications (digest, quiet hours)
-- More Appearance options (animations, date format, timezone)
-- Account Tab (email change, API keys)
+| Feature | Database | Frontend | Priority |
+|---------|----------|----------|----------|
+| Commission Flow | Modify trigger for auto-approve | Dashboard enhancements | High |
+| Rename to Products | None | Label changes across app | Medium |
+| Product Images | Add column + bucket | Upload component + display | High |
+| Product Tags | 2 new tables | Tag management + badges | Medium |
+| Order Popups | Enable realtime | Toast + sidebar badge | High |
 
-**Application Gaps:**
-- Forgot password flow
-- Pagination for tables
-- Profile picture upload
-- Invoice generation
-- Date range filters
+---
 
-**UI Improvements:**
-- Better card hover effects
-- Animated counters
-- Improved buttons with micro-interactions
-- Enhanced mobile experience
-- More color variety and gradients
+## Estimated Implementation Steps
+
+1. **Database Migration** - Create tables, columns, storage bucket
+2. **Rename Courses to Products** - UI label updates
+3. **Product Image Upload** - Storage integration + UI component
+4. **Product Tags System** - Tag CRUD + product assignment
+5. **Real-time Order Notifications** - Supabase realtime + popup UI
+6. **Commission Flow Enhancement** - Auto-approve trigger modification
+
