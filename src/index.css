@@ -1,11 +1,31 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 /* Technosters Partner Portal - Modern SaaS Design System */
+/* Design Inspiration: Topmate.io + AppSumo */
 
 @layer base {
   :root {
+    /* Website/Landing Page Colors - Topmate/AppSumo inspired */
+    --website-bg: 40 20% 97%; /* #FAF8F5 cream */
+    --website-bg-alt: 0 0% 100%;
+    --website-text: 0 0% 10%; /* #1A1A1A */
+    --website-text-muted: 0 0% 45%;
+    
+    /* Accent Colors for Partner Cards */
+    --accent-pink: 340 82% 71%; /* #FF6B9D */
+    --accent-green: 142 69% 58%; /* #4ADE80 */
+    --accent-yellow: 48 96% 53%; /* #FACC15 */
+    --accent-blue: 213 94% 68%; /* #60A5FA */
+    --accent-purple: 270 76% 70%; /* #A78BFA */
+    --accent-orange: 25 95% 63%; /* #FB923C */
+    
+    /* AppSumo Style Colors */
+    --hero-dark: 160 45% 22%; /* #1F4B3F dark green */
+    --cta-yellow: 47 95% 62%; /* #FFD93D */
     /* Brand Colors - Technosters Red & Black Theme */
     --background: 0 0% 98%;
     --foreground: 0 0% 9%;
@@ -135,6 +155,7 @@
 
   body {
     @apply bg-background text-foreground antialiased;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
     font-feature-settings: "rlig" 1, "calt" 1;
   }
 
@@ -160,6 +181,89 @@
   ::-webkit-scrollbar-thumb:hover {
     @apply bg-muted-foreground/30;
   }
+}
+
+/* Website/Landing Page Specific Styles */
+.website-page {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background-color: hsl(var(--website-bg));
+  color: hsl(var(--website-text));
+}
+
+.website-page .section-cream {
+  background-color: hsl(var(--website-bg));
+}
+
+.website-page .section-white {
+  background-color: hsl(var(--website-bg-alt));
+}
+
+/* Partner Card Background Colors */
+.partner-card-pink {
+  background: linear-gradient(135deg, hsl(340 82% 71% / 0.15), hsl(340 82% 71% / 0.05));
+  border-color: hsl(340 82% 71% / 0.3);
+}
+
+.partner-card-green {
+  background: linear-gradient(135deg, hsl(142 69% 58% / 0.15), hsl(142 69% 58% / 0.05));
+  border-color: hsl(142 69% 58% / 0.3);
+}
+
+.partner-card-yellow {
+  background: linear-gradient(135deg, hsl(48 96% 53% / 0.15), hsl(48 96% 53% / 0.05));
+  border-color: hsl(48 96% 53% / 0.3);
+}
+
+.partner-card-blue {
+  background: linear-gradient(135deg, hsl(213 94% 68% / 0.15), hsl(213 94% 68% / 0.05));
+  border-color: hsl(213 94% 68% / 0.3);
+}
+
+.partner-card-purple {
+  background: linear-gradient(135deg, hsl(270 76% 70% / 0.15), hsl(270 76% 70% / 0.05));
+  border-color: hsl(270 76% 70% / 0.3);
+}
+
+.partner-card-orange {
+  background: linear-gradient(135deg, hsl(25 95% 63% / 0.15), hsl(25 95% 63% / 0.05));
+  border-color: hsl(25 95% 63% / 0.3);
+}
+
+/* Marquee animation for logos */
+@keyframes marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  animation: marquee 30s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+/* Floating card animation */
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(2deg);
+  }
+}
+
+.animate-float {
+  animation: float 6s ease-in-out infinite;
+}
+
+.animate-float-delayed {
+  animation: float 6s ease-in-out infinite;
+  animation-delay: -3s;
 }
 
 @layer components {

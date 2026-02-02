@@ -1,7 +1,7 @@
 import { useState, useRef } from "react";
 import { VideoTestimonial } from "@/hooks/useWebsiteContent";
 import { motion } from "framer-motion";
-import { ChevronLeft, ChevronRight, Play } from "lucide-react";
+import { ChevronLeft, ChevronRight, Play, Youtube } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 interface VideoTestimonialsSectionProps {
@@ -41,7 +41,7 @@ export function VideoTestimonialsSection({ videos }: VideoTestimonialsSectionPro
   };
 
   return (
-    <section className="py-20 bg-muted/30">
+    <section className="py-20 bg-[hsl(40,20%,97%)]">
       <div className="container mx-auto px-4">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -49,10 +49,14 @@ export function VideoTestimonialsSection({ videos }: VideoTestimonialsSectionPro
           viewport={{ once: true }}
           className="text-center mb-12"
         >
-          <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
-            Video Testimonials
+          <div className="inline-flex items-center gap-2 bg-white border border-gray-200 rounded-full px-4 py-2 mb-4 shadow-sm">
+            <Youtube className="h-4 w-4 text-red-500" />
+            <span className="text-sm font-medium text-gray-600">Video Testimonials</span>
+          </div>
+          <h2 className="text-3xl md:text-4xl font-extrabold text-gray-900 mb-4">
+            Watch their <span className="text-[hsl(340,82%,71%)]">success stories</span>
           </h2>
-          <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+          <p className="text-lg text-gray-600 max-w-2xl mx-auto">
             हमारे partners से सुनें उनकी success story
           </p>
         </motion.div>
@@ -63,7 +67,7 @@ export function VideoTestimonialsSection({ videos }: VideoTestimonialsSectionPro
             variant="outline"
             size="icon"
             onClick={() => scroll("left")}
-            className="absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-background/80 backdrop-blur-sm -translate-x-1/2 hidden md:flex"
+            className="absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-white shadow-lg border-gray-200 -translate-x-1/2 hidden md:flex hover:bg-gray-50"
           >
             <ChevronLeft className="h-5 w-5" />
           </Button>
@@ -71,7 +75,7 @@ export function VideoTestimonialsSection({ videos }: VideoTestimonialsSectionPro
             variant="outline"
             size="icon"
             onClick={() => scroll("right")}
-            className="absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-background/80 backdrop-blur-sm translate-x-1/2 hidden md:flex"
+            className="absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-white shadow-lg border-gray-200 translate-x-1/2 hidden md:flex hover:bg-gray-50"
           >
             <ChevronRight className="h-5 w-5" />
           </Button>
@@ -95,9 +99,9 @@ export function VideoTestimonialsSection({ videos }: VideoTestimonialsSectionPro
                   transition={{ delay: index * 0.1 }}
                   className="flex-shrink-0 w-64 md:w-72"
                 >
-                  <div className="bg-card rounded-xl overflow-hidden shadow-lg border">
+                  <div className="bg-white rounded-2xl overflow-hidden shadow-lg border border-gray-100 hover:shadow-xl transition-shadow">
                     {/* Video Container - Shorts aspect ratio */}
-                    <div className="aspect-[9/16] relative bg-black">
+                    <div className="aspect-[9/16] relative bg-gray-900">
                       {isPlaying && videoId ? (
                         <iframe
                           src={`https://www.youtube.com/embed/${videoId}?autoplay=1`}
@@ -123,16 +127,16 @@ export function VideoTestimonialsSection({ videos }: VideoTestimonialsSectionPro
                           )}
                           {/* Play Button Overlay */}
                           <div className="absolute inset-0 flex items-center justify-center bg-black/30 group-hover:bg-black/40 transition-colors">
-                            <div className="w-16 h-16 rounded-full bg-primary/90 flex items-center justify-center group-hover:scale-110 transition-transform">
-                              <Play className="h-8 w-8 text-primary-foreground fill-current ml-1" />
+                            <div className="w-16 h-16 rounded-full bg-red-600 flex items-center justify-center group-hover:scale-110 transition-transform shadow-xl">
+                              <Play className="h-8 w-8 text-white fill-current ml-1" />
                             </div>
                           </div>
                         </div>
                       )}
                     </div>
                     {/* Title */}
-                    <div className="p-3">
-                      <p className="font-medium text-foreground text-sm line-clamp-2">
+                    <div className="p-4">
+                      <p className="font-semibold text-gray-900 text-sm line-clamp-2">
                         {video.title}
                       </p>
                     </div>
