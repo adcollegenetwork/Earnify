@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { ImpersonationBanner } from "@/components/layout/ImpersonationBanner";
+import { OnboardingWizard } from "@/components/onboarding/OnboardingWizard";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
 import ResellersList from "./pages/users/ResellersList";
@@ -93,6 +94,7 @@ const App = () => (
       <BrowserRouter>
         <AuthProvider>
           <ImpersonationBanner />
+          <OnboardingWizard />
           <AppRoutes />
         </AuthProvider>
       </BrowserRouter>

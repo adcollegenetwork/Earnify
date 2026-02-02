@@ -46,7 +46,9 @@ import {
   IndianRupee,
   Wallet,
   TrendingUp,
+  Download,
 } from "lucide-react";
+import { exportToCSV, formatCurrencyForExport, formatDateForExport } from "@/lib/exportUtils";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { useNotifications } from "@/hooks/useNotifications";
@@ -188,6 +190,29 @@ export default function PayoutsList() {
     total: payouts.reduce((sum, p) => sum + Number(p.amount), 0),
   };
 
+  const handleExportCSV = () => {
+    if (!filteredPayouts.length) {
+      toast.error("No data to export");
+      return;
+    }
+    const headers = ["Reseller", "Email", "Amount", "Payment Method", "Account Details", "Status", "Transaction Reference", "Rejection Reason", "Date", "Processed At"];
+    const rows = filteredPayouts.map(p => [
+      p.reseller?.full_name || "",
+      p.reseller?.email || "",
+      formatCurrencyForExport(Number(p.amount)),
+      p.payment_method,
+      p.payment_method === "upi" ? p.upi_id : `${p.bank_account_name} - ${p.bank_account_number}`,
+      p.status,
+      p.transaction_reference || "",
+      p.rejection_reason || "",
+      formatDateForExport(p.created_at),
+      p.processed_at ? formatDateForExport(p.processed_at) : "",
+    ]);
+    
+    exportToCSV(headers, rows, "payouts");
+    toast.success("Payouts exported to CSV");
+  };
+
   const handleApprove = (payout: any) => {
     setSelectedPayout(payout);
     setProcessDialogOpen(true);
@@ -294,6 +319,10 @@ export default function PayoutsList() {
               <SelectItem value="rejected">Rejected</SelectItem>
             </SelectContent>
           </Select>
+          <Button variant="outline" onClick={handleExportCSV}>
+            <Download className="h-4 w-4 mr-2" />
+            Export CSV
+          </Button>
         </div>
 
         {/* Payouts - Mobile Cards / Desktop Table */}
