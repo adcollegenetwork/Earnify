@@ -54,8 +54,10 @@ import {
   Copy,
   Loader2,
   UserPlus,
-  MapPin
+  MapPin,
+  LogIn
 } from "lucide-react";
+import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { format } from "date-fns";
@@ -79,10 +81,12 @@ interface ResellerData {
 
 export default function ResellersList() {
   const queryClient = useQueryClient();
+  const { isAdmin, impersonateUser } = useAuth();
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [kycFilter, setKycFilter] = useState("all");
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [impersonatingId, setImpersonatingId] = useState<string | null>(null);
   const [resellerForm, setResellerForm] = useState({
     full_name: "",
     email: "",
@@ -211,6 +215,26 @@ export default function ResellersList() {
       toast.error(error.message || "Failed to create reseller");
     },
   });
+
+  const handleLoginAsReseller = async (userId: string, fullName: string) => {
+    if (!isAdmin) {
+      toast.error("Only super admins can login as resellers");
+      return;
+    }
+    
+    setImpersonatingId(userId);
+    const { error } = await impersonateUser(userId, fullName);
+    
+    if (error) {
+      toast.error(error.message || "Failed to login as reseller");
+      setImpersonatingId(null);
+    } else {
+      toast.success(`Now logged in as ${fullName}`);
+      // Redirect to dashboard
+      window.location.href = "/";
+    }
+  };
+
   const filteredResellers = resellers.filter((reseller) => {
     const matchesSearch =
       reseller.full_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -440,6 +464,7 @@ export default function ResellersList() {
               <TableHeader>
                 <TableRow className="bg-muted/50">
                   <TableHead>Reseller</TableHead>
+                  <TableHead>Quick Actions</TableHead>
                   <TableHead>Referral Code</TableHead>
                   <TableHead className="text-right">Wallet</TableHead>
                   <TableHead className="text-center">Sales</TableHead>
@@ -451,13 +476,13 @@ export default function ResellersList() {
               <TableBody>
                 {isLoading ? (
                   <TableRow>
-                    <TableCell colSpan={7} className="text-center py-8">
+                    <TableCell colSpan={8} className="text-center py-8">
                       <Loader2 className="h-6 w-6 animate-spin mx-auto text-muted-foreground" />
                     </TableCell>
                   </TableRow>
                 ) : filteredResellers.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
                       No resellers found
                     </TableCell>
                   </TableRow>
@@ -477,6 +502,24 @@ export default function ResellersList() {
                             <p className="text-xs text-muted-foreground">{reseller.email}</p>
                           </div>
                         </div>
+                      </TableCell>
+                      <TableCell>
+                        {isAdmin && (
+                          <Button
+                            variant="default"
+                            size="sm"
+                            className="bg-success hover:bg-success/90 text-success-foreground"
+                            onClick={() => handleLoginAsReseller(reseller.user_id, reseller.full_name)}
+                            disabled={impersonatingId === reseller.user_id}
+                          >
+                            {impersonatingId === reseller.user_id ? (
+                              <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                            ) : (
+                              <LogIn className="h-4 w-4 mr-1" />
+                            )}
+                            Login
+                          </Button>
+                        )}
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">
