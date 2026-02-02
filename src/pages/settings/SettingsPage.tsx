@@ -323,22 +323,6 @@ function NotificationsTab({
             />
           </div>
           
-          <Separator />
-          
-          <div className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors">
-            <div className="space-y-0.5">
-              <Label className="text-base">Marketing & Announcements</Label>
-              <p className="text-sm text-muted-foreground">
-                Receive emails about new products and promotions
-              </p>
-            </div>
-            <Switch
-              checked={getBoolean("notify_marketing")}
-              onCheckedChange={(checked) => 
-                handleChange("notify_marketing", String(checked))
-              }
-            />
-          </div>
         </CardContent>
       </Card>
     </TabsContent>

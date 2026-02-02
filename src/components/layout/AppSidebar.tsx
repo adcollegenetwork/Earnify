@@ -6,7 +6,6 @@ import {
   Wallet, 
   CreditCard,
   BarChart3,
-  Megaphone,
   Bell,
   Settings,
   LogOut,
@@ -84,7 +83,6 @@ const adminNav = [
     ]
   },
   { title: "Reports", url: "/reports", icon: BarChart3 },
-  { title: "Marketing", url: "/marketing", icon: Megaphone },
   { title: "Notifications", url: "/notifications", icon: Bell },
   { title: "Support", url: "/support", icon: HelpCircle },
   { 
@@ -104,7 +102,6 @@ const resellerNav = [
   { title: "My Commissions", url: "/commissions", icon: Wallet },
   { title: "Payouts", url: "/payouts", icon: CreditCard },
   { title: "Bank Accounts", url: "/bank-accounts", icon: CreditCard },
-  { title: "Marketing", url: "/marketing", icon: Megaphone },
   { title: "Support", url: "/support", icon: HelpCircle },
 ];
 
