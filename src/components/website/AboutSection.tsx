@@ -1,76 +1,94 @@
 import { AboutContent } from "@/hooks/useWebsiteContent";
 import { motion } from "framer-motion";
-import { UserPlus, Share2, Wallet } from "lucide-react";
+import { CheckCircle } from "lucide-react";
 
 interface AboutSectionProps {
   content: AboutContent;
 }
 
-const stepIcons = [UserPlus, Share2, Wallet];
+const defaultSteps = [
+  { title: "Sign Up Free", description: "Create your account in just 2 minutes - no payment required" },
+  { title: "Share & Promote", description: "Get your unique link and share products with your network" },
+  { title: "Earn Money", description: "Earn commission on every successful sale you make" },
+];
 
 export function AboutSection({ content }: AboutSectionProps) {
+  const steps = content.steps?.length > 0 ? content.steps : defaultSteps;
+
   return (
-    <section id="about" className="py-20 bg-background">
+    <section id="about" className="py-20 bg-white">
       <div className="container mx-auto px-4">
-        <div className="max-w-4xl mx-auto text-center mb-16">
-          <motion.h2
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
+        <div className="grid lg:grid-cols-2 gap-12 items-center">
+          {/* Left Side - Text */}
+          <motion.div
+            initial={{ opacity: 0, x: -30 }}
+            whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true }}
-            className="text-3xl md:text-4xl font-bold text-foreground mb-6"
           >
-            {content.title || "Earnify क्या है?"}
-          </motion.h2>
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: 0.1 }}
-            className="text-lg text-muted-foreground leading-relaxed"
-          >
-            {content.description || "Earnify एक digital earning platform है जहाँ आप digital products बेचकर घर बैठे पैसे कमा सकते हैं।"}
-          </motion.p>
-        </div>
+            <h2 className="text-3xl md:text-4xl font-extrabold text-gray-900 mb-6">
+              How it <span className="text-[hsl(142,69%,58%)]">works</span>
+            </h2>
+            <p className="text-lg text-gray-600 mb-8 leading-relaxed">
+              {content.description || "हमारा platform आपको digital products बेचने और पैसा कमाने का सबसे आसान तरीका देता है। कोई investment नहीं, कोई experience नहीं - बस अपना network use करें और कमाई शुरू करें।"}
+            </p>
 
-        {/* Steps */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {(content.steps || []).map((step, index) => {
-            const Icon = stepIcons[index] || UserPlus;
-            return (
-              <motion.div
-                key={index}
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: index * 0.1 }}
-                className="relative"
-              >
-                <div className="bg-card rounded-2xl p-8 shadow-lg border hover:shadow-xl transition-shadow h-full">
-                  {/* Step Number */}
-                  <div className="absolute -top-4 left-8 w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold text-lg">
-                    {index + 1}
+            <div className="space-y-6">
+              {steps.map((step, index) => (
+                <motion.div
+                  key={index}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: index * 0.1 }}
+                  className="flex gap-4"
+                >
+                  <div className="shrink-0">
+                    <div className="w-10 h-10 rounded-full bg-[hsl(142,69%,58%,0.1)] flex items-center justify-center">
+                      <span className="font-bold text-[hsl(142,69%,58%)]">{index + 1}</span>
+                    </div>
                   </div>
-                  
-                  {/* Icon */}
-                  <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mb-6">
-                    <Icon className="w-8 h-8 text-primary" />
+                  <div>
+                    <h3 className="font-bold text-gray-900 mb-1">{step.title}</h3>
+                    <p className="text-gray-600 text-sm">{step.description}</p>
                   </div>
-                  
-                  <h3 className="text-xl font-bold text-foreground mb-3">
-                    {step.title}
-                  </h3>
-                  <p className="text-muted-foreground">
-                    {step.description}
-                  </p>
+                </motion.div>
+              ))}
+            </div>
+          </motion.div>
+
+          {/* Right Side - Visual */}
+          <motion.div
+            initial={{ opacity: 0, x: 30 }}
+            whileInView={{ opacity: 1, x: 0 }}
+            viewport={{ once: true }}
+            className="relative"
+          >
+            <div className="bg-gradient-to-br from-[hsl(142,69%,58%,0.1)] to-[hsl(213,94%,68%,0.1)] rounded-3xl p-8 border border-gray-100">
+              {/* Stats Card */}
+              <div className="bg-white rounded-2xl p-6 shadow-lg mb-4">
+                <div className="flex items-center justify-between mb-4">
+                  <span className="text-sm font-medium text-gray-500">Your Earnings</span>
+                  <span className="text-xs bg-[hsl(142,69%,58%,0.1)] text-[hsl(142,69%,58%)] px-2 py-1 rounded-full font-medium">+45% this month</span>
                 </div>
+                <p className="text-4xl font-extrabold text-gray-900 mb-2">₹87,500</p>
+                <div className="flex gap-2 flex-wrap">
+                  {["15 Sales", "₹5,833/sale avg", "Top 10%"].map((tag, i) => (
+                    <span key={i} className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded-full">{tag}</span>
+                  ))}
+                </div>
+              </div>
 
-                {/* Connector Line */}
-                {index < (content.steps?.length || 0) - 1 && (
-                  <div className="hidden md:block absolute top-1/2 -right-4 w-8 h-0.5 bg-border" />
-                )}
-              </motion.div>
-            );
-          })}
+              {/* Feature List */}
+              <div className="space-y-3">
+                {["No upfront investment required", "Weekly payouts to your bank", "24/7 support available", "Free training materials"].map((feature, i) => (
+                  <div key={i} className="flex items-center gap-3 text-sm text-gray-700">
+                    <CheckCircle className="h-5 w-5 text-[hsl(142,69%,58%)]" />
+                    {feature}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </motion.div>
         </div>
       </div>
     </section>

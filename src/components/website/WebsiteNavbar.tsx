@@ -31,7 +31,7 @@ export function WebsiteNavbar() {
       className={cn(
         "fixed top-0 left-0 right-0 z-50 transition-all duration-300",
         isScrolled
-          ? "bg-background/95 backdrop-blur-md shadow-md border-b"
+          ? "bg-white/95 backdrop-blur-md shadow-sm border-b border-gray-100"
           : "bg-transparent"
       )}
     >
@@ -43,18 +43,15 @@ export function WebsiteNavbar() {
               <img
                 src={branding.logoUrl}
                 alt={branding.businessName}
-                className="w-10 h-10 rounded-lg object-cover"
+                className="w-10 h-10 rounded-xl object-cover"
               />
             ) : (
-              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center">
-                <Building2 className="w-5 h-5 text-primary-foreground" />
+              <div className="w-10 h-10 rounded-xl bg-gray-900 flex items-center justify-center">
+                <Building2 className="w-5 h-5 text-white" />
               </div>
             )}
             <div className="hidden sm:block">
-              <span className={cn(
-                "font-bold text-lg transition-colors",
-                isScrolled ? "text-foreground" : "text-white"
-              )}>
+              <span className="font-extrabold text-lg text-gray-900">
                 {branding?.businessName || "Earnify"}
               </span>
             </div>
@@ -66,10 +63,7 @@ export function WebsiteNavbar() {
               <a
                 key={link.href}
                 href={link.href}
-                className={cn(
-                  "text-sm font-medium transition-colors hover:text-primary",
-                  isScrolled ? "text-foreground/80" : "text-white/90"
-                )}
+                className="text-sm font-medium text-gray-600 hover:text-gray-900 transition-colors"
               >
                 {link.label}
               </a>
@@ -78,48 +72,46 @@ export function WebsiteNavbar() {
 
           {/* CTA Buttons */}
           <div className="hidden md:flex items-center gap-3">
-            <Button variant="ghost" asChild className={cn(
-              isScrolled ? "text-foreground" : "text-white hover:bg-white/10"
-            )}>
+            <Button variant="ghost" asChild className="text-gray-700 hover:text-gray-900 hover:bg-gray-100">
               <Link to="/auth">Login</Link>
             </Button>
-            <Button asChild className="bg-primary hover:bg-primary/90">
+            <Button asChild className="bg-gray-900 hover:bg-gray-800 text-white rounded-full px-6">
               <Link to="/auth">Join Now</Link>
             </Button>
           </div>
 
           {/* Mobile Menu Toggle */}
           <button
-            className="md:hidden p-2"
+            className="md:hidden p-2 hover:bg-gray-100 rounded-lg transition-colors"
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
           >
             {isMobileMenuOpen ? (
-              <X className={cn("h-6 w-6", isScrolled ? "text-foreground" : "text-white")} />
+              <X className="h-6 w-6 text-gray-900" />
             ) : (
-              <Menu className={cn("h-6 w-6", isScrolled ? "text-foreground" : "text-white")} />
+              <Menu className="h-6 w-6 text-gray-900" />
             )}
           </button>
         </div>
 
         {/* Mobile Menu */}
         {isMobileMenuOpen && (
-          <div className="md:hidden py-4 bg-background border-t animate-fade-in">
-            <div className="flex flex-col gap-3">
+          <div className="md:hidden py-4 bg-white border-t border-gray-100 animate-fade-in">
+            <div className="flex flex-col gap-1">
               {navLinks.map((link) => (
                 <a
                   key={link.href}
                   href={link.href}
-                  className="text-foreground/80 hover:text-primary px-4 py-2"
+                  className="text-gray-700 hover:text-gray-900 hover:bg-gray-50 px-4 py-3 rounded-lg font-medium transition-colors"
                   onClick={() => setIsMobileMenuOpen(false)}
                 >
                   {link.label}
                 </a>
               ))}
-              <div className="flex flex-col gap-2 px-4 pt-4 border-t">
-                <Button variant="outline" asChild>
+              <div className="flex flex-col gap-2 px-4 pt-4 border-t border-gray-100 mt-2">
+                <Button variant="outline" asChild className="rounded-full">
                   <Link to="/auth">Login</Link>
                 </Button>
-                <Button asChild>
+                <Button asChild className="bg-gray-900 hover:bg-gray-800 text-white rounded-full">
                   <Link to="/auth">Join Now - FREE</Link>
                 </Button>
               </div>
