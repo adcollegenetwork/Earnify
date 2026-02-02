@@ -12,10 +12,11 @@ import { PartyPopper, Rocket, CheckCircle2, ArrowRight } from "lucide-react";
 import confetti from "canvas-confetti";
 
 export function KYCApprovalCelebration() {
-  const { user, isReseller } = useAuth();
+  const { user, role } = useAuth();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
 
+  // Query for all authenticated users - we'll check role inside
   const { data: resellerDetails } = useQuery({
     queryKey: ["reseller-kyc-celebration", user?.id],
     queryFn: async () => {
@@ -30,7 +31,7 @@ export function KYCApprovalCelebration() {
       if (error) throw error;
       return data;
     },
-    enabled: !!user?.id && isReseller,
+    enabled: !!user?.id,
   });
 
   const acknowledgeMutation = useMutation({
@@ -49,7 +50,9 @@ export function KYCApprovalCelebration() {
   });
 
   useEffect(() => {
+    // Only show for resellers with verified KYC who haven't acknowledged
     if (
+      role === "reseller" &&
       resellerDetails?.kyc_status === "verified" && 
       !resellerDetails?.kyc_approval_acknowledged
     ) {
@@ -64,7 +67,7 @@ export function KYCApprovalCelebration() {
         });
       }, 300);
     }
-  }, [resellerDetails]);
+  }, [resellerDetails, role]);
 
   const handleClose = () => {
     acknowledgeMutation.mutate();
