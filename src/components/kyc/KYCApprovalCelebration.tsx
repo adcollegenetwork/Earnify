@@ -145,7 +145,7 @@ export function KYCApprovalCelebration() {
                   </div>
                   <div className="flex items-center gap-3 p-3 bg-success/10 rounded-lg">
                     <CheckCircle2 className="h-5 w-5 text-success flex-shrink-0" />
-                    <span className="text-sm">Access marketing materials and resources</span>
+                    <span className="text-sm">Access your referral link and resources</span>
                   </div>
                 </motion.div>
 

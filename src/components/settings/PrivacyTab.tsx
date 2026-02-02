@@ -21,7 +21,6 @@ import {
   ShieldCheck,
   Download,
   Trash2,
-  Mail,
   Share2,
   Loader2,
 } from "lucide-react";
@@ -29,7 +28,6 @@ import {
 export function PrivacyTab() {
   const { user } = useAuth();
   const [isExporting, setIsExporting] = useState(false);
-  const [marketingConsent, setMarketingConsent] = useState(true);
   const [analyticsConsent, setAnalyticsConsent] = useState(true);
   const [thirdPartySharing, setThirdPartySharing] = useState(false);
 
@@ -86,36 +84,18 @@ export function PrivacyTab() {
         </CardContent>
       </Card>
 
-      {/* Marketing Preferences */}
+      {/* Analytics Preferences */}
       <Card className="card-hover">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Mail className="h-5 w-5 text-primary" />
-            Marketing Preferences
+            <ShieldCheck className="h-5 w-5 text-primary" />
+            Analytics Preferences
           </CardTitle>
           <CardDescription>
-            Control how we communicate with you
+            Control how your data is used for improvement
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="space-y-1">
-              <p className="text-sm font-medium">Marketing Emails</p>
-              <p className="text-sm text-muted-foreground">
-                Receive emails about new products, offers, and promotions
-              </p>
-            </div>
-            <Switch
-              checked={marketingConsent}
-              onCheckedChange={(checked) => {
-                setMarketingConsent(checked);
-                toast.success(checked ? "Marketing emails enabled" : "Marketing emails disabled");
-              }}
-            />
-          </div>
-
-          <Separator />
-
           <div className="flex items-center justify-between">
             <div className="space-y-1">
               <p className="text-sm font-medium">Analytics & Improvement</p>

@@ -392,7 +392,7 @@ const emailTemplates: Record<string, { subject: string; getHtml: (name: string, 
                   <span class="step-number">3</span>
                   <div>
                     <strong>Start Sharing</strong>
-                    <p style="margin: 4px 0 0 0; color: #6b7280; font-size: 14px;">Use marketing materials and your referral link</p>
+                    <p style="margin: 4px 0 0 0; color: #6b7280; font-size: 14px;">Use your referral link to start earning</p>
                   </div>
                 </div>
               </div>
