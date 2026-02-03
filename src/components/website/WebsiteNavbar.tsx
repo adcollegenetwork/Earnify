@@ -38,7 +38,7 @@ export function WebsiteNavbar() {
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16 md:h-20">
           {/* Logo */}
-          <Link to="/website" className="flex items-center gap-3">
+          <Link to="/" className="flex items-center gap-3">
             {branding?.logoUrl ? (
               <img
                 src={branding.logoUrl}
