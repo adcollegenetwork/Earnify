@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { orderSchema, validateForm } from "@/lib/validationSchemas";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
@@ -96,6 +97,7 @@ export function SaleDialog({ open, onOpenChange, product }: SaleDialogProps) {
   const [saleForm, setSaleForm] = useState<SaleFormData>(initialSaleForm);
   const [discountAmount, setDiscountAmount] = useState(0);
   const [createdOrder, setCreatedOrder] = useState<CreatedOrder | null>(null);
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-IN", {
@@ -120,10 +122,28 @@ export function SaleDialog({ open, onOpenChange, product }: SaleDialogProps) {
     return Math.max(0, basePrice - discountAmount);
   };
 
+  // Validate form before submission
+  const validateOrderForm = () => {
+    const validation = validateForm(orderSchema, saleForm);
+    if (validation.success === true) {
+      setFormErrors({});
+      return validation.data;
+    } else {
+      setFormErrors(validation.errors);
+      return null;
+    }
+  };
+
   // Create order mutation
   const createOrderMutation = useMutation({
     mutationFn: async () => {
       if (!product) throw new Error("No product selected");
+      
+      // Validate form data
+      const validatedData = validateOrderForm();
+      if (!validatedData) {
+        throw new Error("Please fix the form errors");
+      }
       
       const basePrice = product.sale_price || product.price;
       const finalAmount = Math.max(0, basePrice - discountAmount);
@@ -133,13 +153,13 @@ export function SaleDialog({ open, onOpenChange, product }: SaleDialogProps) {
         order_number: tempOrderNumber,
         course_id: product.id,
         reseller_id: user?.id,
-        customer_name: saleForm.customer_name,
-        customer_email: saleForm.customer_email,
-        customer_phone: saleForm.customer_phone || null,
+        customer_name: validatedData.customer_name,
+        customer_email: validatedData.customer_email,
+        customer_phone: validatedData.customer_phone || null,
         amount: basePrice,
         discount_amount: discountAmount,
         final_amount: finalAmount,
-        payment_method: saleForm.payment_method,
+        payment_method: validatedData.payment_method,
         order_status: "pending",
         payment_status: "pending",
       }]).select().single();
@@ -150,6 +170,7 @@ export function SaleDialog({ open, onOpenChange, product }: SaleDialogProps) {
     onSuccess: (order) => {
       setCreatedOrder(order);
       setStep("payment");
+      setFormErrors({});
       queryClient.invalidateQueries({ queryKey: ["orders"] });
     },
     onError: (error: any) => {
@@ -299,9 +320,16 @@ export function SaleDialog({ open, onOpenChange, product }: SaleDialogProps) {
             <Input
               id="customer_name"
               value={saleForm.customer_name}
-              onChange={(e) => setSaleForm({ ...saleForm, customer_name: e.target.value })}
+              onChange={(e) => {
+                setSaleForm({ ...saleForm, customer_name: e.target.value });
+                if (formErrors.customer_name) setFormErrors(prev => ({ ...prev, customer_name: "" }));
+              }}
               placeholder="Enter customer's full name"
+              className={formErrors.customer_name ? "border-destructive" : ""}
             />
+            {formErrors.customer_name && (
+              <p className="text-xs text-destructive">{formErrors.customer_name}</p>
+            )}
           </div>
 
           <div className="space-y-2">
@@ -313,9 +341,16 @@ export function SaleDialog({ open, onOpenChange, product }: SaleDialogProps) {
               id="customer_email"
               type="email"
               value={saleForm.customer_email}
-              onChange={(e) => setSaleForm({ ...saleForm, customer_email: e.target.value })}
+              onChange={(e) => {
+                setSaleForm({ ...saleForm, customer_email: e.target.value });
+                if (formErrors.customer_email) setFormErrors(prev => ({ ...prev, customer_email: "" }));
+              }}
               placeholder="customer@example.com"
+              className={formErrors.customer_email ? "border-destructive" : ""}
             />
+            {formErrors.customer_email && (
+              <p className="text-xs text-destructive">{formErrors.customer_email}</p>
+            )}
           </div>
 
           <div className="space-y-2">
@@ -327,9 +362,16 @@ export function SaleDialog({ open, onOpenChange, product }: SaleDialogProps) {
               id="customer_phone"
               type="tel"
               value={saleForm.customer_phone}
-              onChange={(e) => setSaleForm({ ...saleForm, customer_phone: e.target.value })}
+              onChange={(e) => {
+                setSaleForm({ ...saleForm, customer_phone: e.target.value });
+                if (formErrors.customer_phone) setFormErrors(prev => ({ ...prev, customer_phone: "" }));
+              }}
               placeholder="+91 9876543210"
+              className={formErrors.customer_phone ? "border-destructive" : ""}
             />
+            {formErrors.customer_phone && (
+              <p className="text-xs text-destructive">{formErrors.customer_phone}</p>
+            )}
           </div>
         </div>
 
