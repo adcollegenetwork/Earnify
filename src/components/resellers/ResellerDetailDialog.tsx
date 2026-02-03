@@ -365,7 +365,7 @@ export function ResellerDetailDialog({
                           <CheckCircle2 className="h-3 w-3" />
                           Verified
                         </Badge>
-                      ) : kycDocs?.aadhaar_document_url ? (
+                      ) : kycDocs?.aadhaar_number || kycDocs?.aadhaar_document_url ? (
                         <Badge className="badge-warning gap-1">
                           <Clock className="h-3 w-3" />
                           Pending
@@ -383,33 +383,31 @@ export function ResellerDetailDialog({
                       </div>
                     )}
                     {kycDocs?.aadhaar_document_url && (
-                      <div className="space-y-2">
-                        <a
-                          href={kycDocs.aadhaar_document_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center gap-2 text-sm text-primary hover:underline"
-                        >
-                          <Eye className="h-4 w-4" />
-                          View Document
-                          <ExternalLink className="h-3 w-3" />
-                        </a>
-                        {!kycDocs.aadhaar_verified && (
-                          <Button
-                            size="sm"
-                            className="w-full"
-                            onClick={() => approveKycMutation.mutate("aadhaar")}
-                            disabled={approveKycMutation.isPending}
-                          >
-                            {approveKycMutation.isPending ? (
-                              <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                            ) : (
-                              <CheckCircle2 className="h-4 w-4 mr-2" />
-                            )}
-                            Approve Aadhaar
-                          </Button>
+                      <a
+                        href={kycDocs.aadhaar_document_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-2 text-sm text-primary hover:underline"
+                      >
+                        <Eye className="h-4 w-4" />
+                        View Document
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    )}
+                    {(kycDocs?.aadhaar_number || kycDocs?.aadhaar_document_url) && !kycDocs?.aadhaar_verified && (
+                      <Button
+                        size="sm"
+                        className="w-full"
+                        onClick={() => approveKycMutation.mutate("aadhaar")}
+                        disabled={approveKycMutation.isPending}
+                      >
+                        {approveKycMutation.isPending ? (
+                          <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                        ) : (
+                          <CheckCircle2 className="h-4 w-4 mr-2" />
                         )}
-                      </div>
+                        Approve Aadhaar
+                      </Button>
                     )}
                   </CardContent>
                 </Card>
@@ -427,7 +425,7 @@ export function ResellerDetailDialog({
                           <CheckCircle2 className="h-3 w-3" />
                           Verified
                         </Badge>
-                      ) : kycDocs?.pan_document_url ? (
+                      ) : kycDocs?.pan_number || kycDocs?.pan_document_url ? (
                         <Badge className="badge-warning gap-1">
                           <Clock className="h-3 w-3" />
                           Pending
@@ -445,39 +443,37 @@ export function ResellerDetailDialog({
                       </div>
                     )}
                     {kycDocs?.pan_document_url && (
-                      <div className="space-y-2">
-                        <a
-                          href={kycDocs.pan_document_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center gap-2 text-sm text-primary hover:underline"
-                        >
-                          <Eye className="h-4 w-4" />
-                          View Document
-                          <ExternalLink className="h-3 w-3" />
-                        </a>
-                        {!kycDocs.pan_verified && (
-                          <Button
-                            size="sm"
-                            className="w-full"
-                            onClick={() => approveKycMutation.mutate("pan")}
-                            disabled={approveKycMutation.isPending}
-                          >
-                            {approveKycMutation.isPending ? (
-                              <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                            ) : (
-                              <CheckCircle2 className="h-4 w-4 mr-2" />
-                            )}
-                            Approve PAN
-                          </Button>
+                      <a
+                        href={kycDocs.pan_document_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-2 text-sm text-primary hover:underline"
+                      >
+                        <Eye className="h-4 w-4" />
+                        View Document
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    )}
+                    {(kycDocs?.pan_number || kycDocs?.pan_document_url) && !kycDocs?.pan_verified && (
+                      <Button
+                        size="sm"
+                        className="w-full"
+                        onClick={() => approveKycMutation.mutate("pan")}
+                        disabled={approveKycMutation.isPending}
+                      >
+                        {approveKycMutation.isPending ? (
+                          <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                        ) : (
+                          <CheckCircle2 className="h-4 w-4 mr-2" />
                         )}
-                      </div>
+                        Approve PAN
+                      </Button>
                     )}
                   </CardContent>
                 </Card>
 
                 {/* Rejection Section */}
-                {kycDocs?.kyc_status !== "verified" && (kycDocs?.aadhaar_document_url || kycDocs?.pan_document_url) && (
+                {kycDocs?.kyc_status !== "verified" && (kycDocs?.aadhaar_number || kycDocs?.aadhaar_document_url || kycDocs?.pan_number || kycDocs?.pan_document_url) && (
                   <Card className="col-span-2">
                     <CardHeader className="pb-3">
                       <CardTitle className="text-sm flex items-center gap-2 text-destructive">

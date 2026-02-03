@@ -299,7 +299,7 @@ export function OnboardingWizard() {
     }
     setIsOpen(false);
     toast.success("🎉 Onboarding complete! Welcome to Technosters Partner Portal");
-    navigate("/");
+    navigate("/dashboard");
   };
 
   const handleSkip = () => {
