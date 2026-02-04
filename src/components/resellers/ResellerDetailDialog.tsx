@@ -6,6 +6,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogFooter,
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   User,
   Mail,
@@ -31,6 +40,9 @@ import {
   Eye,
   ExternalLink,
   Loader2,
+  KeyRound,
+  AlertTriangle,
+  Save,
 } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
@@ -62,6 +74,15 @@ interface ResellerDetailDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
+type UserRole = "super_admin" | "reseller" | "finance" | "support";
+
+const ROLE_OPTIONS: { value: UserRole; label: string; description: string }[] = [
+  { value: "reseller", label: "Reseller", description: "Can sell products and earn commissions" },
+  { value: "super_admin", label: "Super Admin", description: "Full system access" },
+  { value: "finance", label: "Finance", description: "Manage payouts and financial operations" },
+  { value: "support", label: "Support", description: "View-only access to support tickets" },
+];
+
 export function ResellerDetailDialog({
   reseller,
   open,
@@ -69,6 +90,9 @@ export function ResellerDetailDialog({
 }: ResellerDetailDialogProps) {
   const queryClient = useQueryClient();
   const [rejectionReason, setRejectionReason] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [selectedRole, setSelectedRole] = useState<UserRole | null>(null);
 
   // Fetch KYC documents for this reseller
   const { data: kycDocs, isLoading: kycLoading } = useQuery({
@@ -82,6 +106,22 @@ export function ResellerDetailDialog({
         .single();
       if (error) throw error;
       return data;
+    },
+    enabled: !!reseller?.user_id && open,
+  });
+
+  // Fetch user's current role
+  const { data: userRole } = useQuery({
+    queryKey: ["user-role", reseller?.user_id],
+    queryFn: async () => {
+      if (!reseller?.user_id) return null;
+      const { data, error } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", reseller.user_id)
+        .single();
+      if (error) return null;
+      return data?.role as UserRole;
     },
     enabled: !!reseller?.user_id && open,
   });
@@ -200,6 +240,80 @@ export function ResellerDetailDialog({
     },
   });
 
+  const resetPasswordMutation = useMutation({
+    mutationFn: async () => {
+      if (!reseller?.user_id) return;
+      
+      const response = await supabase.functions.invoke("admin-update-user", {
+        body: {
+          action: "update_password",
+          targetUserId: reseller.user_id,
+          newPassword: newPassword,
+        },
+      });
+      
+      if (response.error) throw new Error(response.error.message || "Failed to reset password");
+      if (response.data?.error) throw new Error(response.data.error);
+      
+      return response.data;
+    },
+    onSuccess: () => {
+      setNewPassword("");
+      setConfirmPassword("");
+      toast.success("Password reset successfully");
+    },
+    onError: (error: any) => {
+      toast.error(error.message || "Failed to reset password");
+    },
+  });
+
+  const updateRoleMutation = useMutation({
+    mutationFn: async (newRole: UserRole) => {
+      if (!reseller?.user_id) return;
+      
+      const response = await supabase.functions.invoke("admin-update-user", {
+        body: {
+          action: "update_role",
+          targetUserId: reseller.user_id,
+          newRole: newRole,
+        },
+      });
+      
+      if (response.error) throw new Error(response.error.message || "Failed to update role");
+      if (response.data?.error) throw new Error(response.data.error);
+      
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["user-role", reseller?.user_id] });
+      queryClient.invalidateQueries({ queryKey: ["resellers-list"] });
+      setSelectedRole(null);
+      toast.success("Role updated successfully");
+    },
+    onError: (error: any) => {
+      toast.error(error.message || "Failed to update role");
+    },
+  });
+
+  const handlePasswordReset = () => {
+    if (newPassword !== confirmPassword) {
+      toast.error("Passwords do not match");
+      return;
+    }
+    
+    if (newPassword.length < 8) {
+      toast.error("Password must be at least 8 characters");
+      return;
+    }
+    
+    resetPasswordMutation.mutate();
+  };
+
+  const handleRoleUpdate = () => {
+    if (!selectedRole || selectedRole === userRole) return;
+    updateRoleMutation.mutate(selectedRole);
+  };
+
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-IN", {
       style: "currency",
@@ -232,11 +346,12 @@ export function ResellerDetailDialog({
         </DialogHeader>
 
         <Tabs defaultValue="profile" className="mt-4">
-          <TabsList className="grid w-full grid-cols-4">
+          <TabsList className="grid w-full grid-cols-5">
             <TabsTrigger value="profile">Profile</TabsTrigger>
             <TabsTrigger value="kyc">KYC Documents</TabsTrigger>
             <TabsTrigger value="bank">Bank Accounts</TabsTrigger>
             <TabsTrigger value="sales">Sales</TabsTrigger>
+            <TabsTrigger value="security">Security</TabsTrigger>
           </TabsList>
 
           <TabsContent value="profile" className="space-y-4 mt-4">
@@ -290,6 +405,12 @@ export function ResellerDetailDialog({
                       reseller.kyc_status === "rejected" && "badge-destructive",
                     )}>
                       {reseller.kyc_status}
+                    </Badge>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground">Role</span>
+                    <Badge variant="outline" className="capitalize">
+                      {userRole?.replace("_", " ") || "Loading..."}
                     </Badge>
                   </div>
                   <div className="flex items-center justify-between">
@@ -581,6 +702,115 @@ export function ResellerDetailDialog({
                 ))}
               </div>
             )}
+          </TabsContent>
+
+          <TabsContent value="security" className="space-y-4 mt-4">
+            {/* Role Management */}
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm flex items-center gap-2">
+                  <Shield className="h-4 w-4" />
+                  User Role
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <Label className="text-sm">Current Role</Label>
+                    <p className="text-muted-foreground capitalize">{userRole?.replace("_", " ") || "Loading..."}</p>
+                  </div>
+                </div>
+                <Separator />
+                <div className="space-y-3">
+                  <Label>Change Role</Label>
+                  <Select 
+                    value={selectedRole || userRole || ""} 
+                    onValueChange={(value: UserRole) => setSelectedRole(value)}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select new role" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {ROLE_OPTIONS.map((role) => (
+                        <SelectItem key={role.value} value={role.value}>
+                          <div className="flex flex-col">
+                            <span>{role.label}</span>
+                            <span className="text-xs text-muted-foreground">{role.description}</span>
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {(selectedRole === "super_admin" || selectedRole === "finance") && selectedRole !== userRole && (
+                    <Alert>
+                      <AlertTriangle className="h-4 w-4" />
+                      <AlertDescription className="text-xs">
+                        {selectedRole === "super_admin" 
+                          ? "Super Admin has full system access including user management and settings." 
+                          : "Finance role can manage payouts and financial operations."}
+                      </AlertDescription>
+                    </Alert>
+                  )}
+                  <Button 
+                    onClick={handleRoleUpdate}
+                    disabled={!selectedRole || selectedRole === userRole || updateRoleMutation.isPending}
+                    className="w-full"
+                  >
+                    {updateRoleMutation.isPending ? (
+                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                    ) : (
+                      <Save className="h-4 w-4 mr-2" />
+                    )}
+                    Update Role
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Password Reset */}
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm flex items-center gap-2">
+                  <KeyRound className="h-4 w-4" />
+                  Reset Password
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label>New Password</Label>
+                  <Input
+                    type="password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="Minimum 8 characters"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Confirm Password</Label>
+                  <Input
+                    type="password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Re-enter password"
+                  />
+                </div>
+                {newPassword && confirmPassword && newPassword !== confirmPassword && (
+                  <p className="text-sm text-destructive">Passwords do not match</p>
+                )}
+                <Button 
+                  onClick={handlePasswordReset}
+                  disabled={!newPassword || newPassword.length < 8 || newPassword !== confirmPassword || resetPasswordMutation.isPending}
+                  className="w-full"
+                >
+                  {resetPasswordMutation.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  ) : (
+                    <KeyRound className="h-4 w-4 mr-2" />
+                  )}
+                  Reset Password
+                </Button>
+              </CardContent>
+            </Card>
           </TabsContent>
         </Tabs>
       </DialogContent>

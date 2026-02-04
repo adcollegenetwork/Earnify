@@ -58,7 +58,10 @@ import {
   MapPin,
   LogIn,
   Download,
-  CalendarDays
+  CalendarDays,
+  KeyRound,
+  Shield,
+  AlertTriangle
 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
@@ -67,6 +70,7 @@ import { format, differenceInDays } from "date-fns";
 import { logAuditEvent } from "@/hooks/useAuditLog";
 import { ValidityManageDialog } from "@/components/resellers/ValidityManageDialog";
 import { ResellerDetailDialog } from "@/components/resellers/ResellerDetailDialog";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 interface ResellerData {
   id: string;
@@ -88,6 +92,15 @@ interface ResellerData {
   validity_expires_at: string | null;
 }
 
+type UserRole = "super_admin" | "reseller" | "finance" | "support";
+
+const ROLE_OPTIONS: { value: UserRole; label: string; description: string }[] = [
+  { value: "reseller", label: "Reseller", description: "Can sell products and earn commissions" },
+  { value: "super_admin", label: "Super Admin", description: "Full system access" },
+  { value: "finance", label: "Finance", description: "Manage payouts and financial operations" },
+  { value: "support", label: "Support", description: "View-only access to support tickets" },
+];
+
 export default function ResellersList() {
   const queryClient = useQueryClient();
   const { isAdmin, impersonateUser } = useAuth();
@@ -100,12 +113,20 @@ export default function ResellersList() {
   const [isBulkLoading, setIsBulkLoading] = useState(false);
   const [validityDialogReseller, setValidityDialogReseller] = useState<ResellerData | null>(null);
   const [detailDialogReseller, setDetailDialogReseller] = useState<ResellerData | null>(null);
+  
+  // Password reset dialog state
+  const [passwordResetOpen, setPasswordResetOpen] = useState(false);
+  const [passwordResetUser, setPasswordResetUser] = useState<{ userId: string; name: string } | null>(null);
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  
   const [resellerForm, setResellerForm] = useState({
     full_name: "",
     email: "",
     phone: "",
     region: "",
     password: "",
+    role: "reseller" as UserRole,
   });
 
   const { data: resellers = [], isLoading } = useQuery({
@@ -191,9 +212,7 @@ export default function ResellersList() {
 
   const createResellerMutation = useMutation({
     mutationFn: async (data: typeof resellerForm) => {
-      // Create user via admin API would require edge function
-      // For now, we'll use signUp but note: this requires a proper admin flow
-      // In production, this should be done via an edge function with admin API
+      // Create user via signUp
       const { data: authData, error: authError } = await supabase.auth.signUp({
         email: data.email,
         password: data.password,
@@ -214,21 +233,68 @@ export default function ResellersList() {
         }).eq("user_id", authData.user.id);
       }
       
-      // Update reseller_details with region
-      if (data.region) {
+      // Update reseller_details with region (only if role is reseller)
+      if (data.region && data.role === "reseller") {
         await supabase.from("reseller_details").update({ 
           region: data.region 
         }).eq("user_id", authData.user.id);
       }
+      
+      // If role is different from reseller, update it
+      if (data.role !== "reseller") {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session?.access_token) throw new Error("No session found");
+        
+        const response = await supabase.functions.invoke("admin-update-user", {
+          body: {
+            action: "update_role",
+            targetUserId: authData.user.id,
+            newRole: data.role,
+          },
+        });
+        
+        if (response.error) throw new Error(response.error.message || "Failed to update role");
+      }
+
+      return { userId: authData.user.id, role: data.role };
     },
-    onSuccess: () => {
+    onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ["resellers-list"] });
       setIsAddOpen(false);
-      setResellerForm({ full_name: "", email: "", phone: "", region: "", password: "" });
-      toast.success("Reseller created successfully. They will receive an email to confirm their account.");
+      setResellerForm({ full_name: "", email: "", phone: "", region: "", password: "", role: "reseller" });
+      
+      const roleLabel = ROLE_OPTIONS.find(r => r.value === result.role)?.label || result.role;
+      toast.success(`${roleLabel} created successfully. They will receive an email to confirm their account.`);
     },
     onError: (error: any) => {
-      toast.error(error.message || "Failed to create reseller");
+      toast.error(error.message || "Failed to create user");
+    },
+  });
+
+  const resetPasswordMutation = useMutation({
+    mutationFn: async ({ userId, password }: { userId: string; password: string }) => {
+      const response = await supabase.functions.invoke("admin-update-user", {
+        body: {
+          action: "update_password",
+          targetUserId: userId,
+          newPassword: password,
+        },
+      });
+      
+      if (response.error) throw new Error(response.error.message || "Failed to reset password");
+      if (response.data?.error) throw new Error(response.data.error);
+      
+      return response.data;
+    },
+    onSuccess: () => {
+      setPasswordResetOpen(false);
+      setPasswordResetUser(null);
+      setNewPassword("");
+      setConfirmPassword("");
+      toast.success("Password reset successfully");
+    },
+    onError: (error: any) => {
+      toast.error(error.message || "Failed to reset password");
     },
   });
 
@@ -249,6 +315,32 @@ export default function ResellersList() {
       // Redirect to dashboard
       window.location.href = "/";
     }
+  };
+
+  const openPasswordReset = (userId: string, name: string) => {
+    setPasswordResetUser({ userId, name });
+    setNewPassword("");
+    setConfirmPassword("");
+    setPasswordResetOpen(true);
+  };
+
+  const handlePasswordReset = () => {
+    if (!passwordResetUser) return;
+    
+    if (newPassword !== confirmPassword) {
+      toast.error("Passwords do not match");
+      return;
+    }
+    
+    if (newPassword.length < 8) {
+      toast.error("Password must be at least 8 characters");
+      return;
+    }
+    
+    resetPasswordMutation.mutate({
+      userId: passwordResetUser.userId,
+      password: newPassword,
+    });
   };
 
   // Bulk actions
@@ -515,13 +607,13 @@ export default function ResellersList() {
               <DialogTrigger asChild>
                 <Button>
                   <UserPlus className="h-4 w-4 mr-2" />
-                  Add Reseller
+                  Add User
                 </Button>
               </DialogTrigger>
             <DialogContent className="max-w-md">
               <DialogHeader>
-                <DialogTitle>Add New Reseller</DialogTitle>
-                <DialogDescription>Create a new reseller account</DialogDescription>
+                <DialogTitle>Add New User</DialogTitle>
+                <DialogDescription>Create a new user account with specified role</DialogDescription>
               </DialogHeader>
               <div className="space-y-4 py-4">
                 <div className="space-y-2">
@@ -529,7 +621,7 @@ export default function ResellersList() {
                   <Input
                     value={resellerForm.full_name}
                     onChange={(e) => setResellerForm({ ...resellerForm, full_name: e.target.value })}
-                    placeholder="Enter reseller's full name"
+                    placeholder="Enter user's full name"
                   />
                 </div>
                 <div className="space-y-2">
@@ -561,22 +653,58 @@ export default function ResellersList() {
                 </div>
                 <div className="space-y-2">
                   <Label className="flex items-center gap-2">
-                    <MapPin className="h-4 w-4" />
-                    Location / Region
+                    <Shield className="h-4 w-4" />
+                    User Role *
                   </Label>
-                  <Input
-                    value={resellerForm.region}
-                    onChange={(e) => setResellerForm({ ...resellerForm, region: e.target.value })}
-                    placeholder="e.g., Mumbai, Maharashtra"
-                  />
+                  <Select 
+                    value={resellerForm.role} 
+                    onValueChange={(value: UserRole) => setResellerForm({ ...resellerForm, role: value })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select role" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {ROLE_OPTIONS.map((role) => (
+                        <SelectItem key={role.value} value={role.value}>
+                          <div className="flex flex-col">
+                            <span>{role.label}</span>
+                            <span className="text-xs text-muted-foreground">{role.description}</span>
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {(resellerForm.role === "super_admin" || resellerForm.role === "finance") && (
+                    <Alert className="mt-2">
+                      <AlertTriangle className="h-4 w-4" />
+                      <AlertDescription className="text-xs">
+                        {resellerForm.role === "super_admin" 
+                          ? "Super Admin has full system access including user management and settings." 
+                          : "Finance role can manage payouts and financial operations."}
+                      </AlertDescription>
+                    </Alert>
+                  )}
                 </div>
+                {resellerForm.role === "reseller" && (
+                  <div className="space-y-2">
+                    <Label className="flex items-center gap-2">
+                      <MapPin className="h-4 w-4" />
+                      Location / Region
+                    </Label>
+                    <Input
+                      value={resellerForm.region}
+                      onChange={(e) => setResellerForm({ ...resellerForm, region: e.target.value })}
+                      placeholder="e.g., Mumbai, Maharashtra"
+                    />
+                  </div>
+                )}
               </div>
               <DialogFooter>
                 <Button 
                   variant="outline" 
                   onClick={() => {
                     setIsAddOpen(false);
-                    setResellerForm({ full_name: "", email: "", phone: "", region: "", password: "" });
+                    setResellerForm({ full_name: "", email: "", phone: "", region: "", password: "", role: "reseller" });
                   }}
                 >
                   Cancel
@@ -586,7 +714,7 @@ export default function ResellersList() {
                   disabled={!resellerForm.full_name || !resellerForm.email || !resellerForm.password || resellerForm.password.length < 8 || createResellerMutation.isPending}
                 >
                   {createResellerMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                  Create Reseller
+                  Create User
                 </Button>
               </DialogFooter>
             </DialogContent>
@@ -773,6 +901,14 @@ export default function ResellersList() {
                               <CalendarDays className="h-4 w-4 mr-2" />
                               Manage Validity
                             </DropdownMenuItem>
+                            {isAdmin && (
+                              <DropdownMenuItem
+                                onClick={() => openPasswordReset(reseller.user_id, reseller.full_name)}
+                              >
+                                <KeyRound className="h-4 w-4 mr-2" />
+                                Reset Password
+                              </DropdownMenuItem>
+                            )}
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
                               className={reseller.is_active ? "text-destructive" : "text-success"}
@@ -820,6 +956,56 @@ export default function ResellersList() {
         open={!!detailDialogReseller}
         onOpenChange={(open) => !open && setDetailDialogReseller(null)}
       />
+
+      {/* Password Reset Dialog */}
+      <Dialog open={passwordResetOpen} onOpenChange={setPasswordResetOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <KeyRound className="h-5 w-5" />
+              Reset Password
+            </DialogTitle>
+            <DialogDescription>
+              Reset password for <strong>{passwordResetUser?.name}</strong>
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label>New Password *</Label>
+              <Input
+                type="password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="Minimum 8 characters"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Confirm Password *</Label>
+              <Input
+                type="password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Re-enter password"
+              />
+            </div>
+            {newPassword && confirmPassword && newPassword !== confirmPassword && (
+              <p className="text-sm text-destructive">Passwords do not match</p>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPasswordResetOpen(false)}>
+              Cancel
+            </Button>
+            <Button 
+              onClick={handlePasswordReset}
+              disabled={!newPassword || newPassword.length < 8 || newPassword !== confirmPassword || resetPasswordMutation.isPending}
+            >
+              {resetPasswordMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              Reset Password
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </AppLayout>
   );
 }
